@@ -2,7 +2,7 @@
 
 # Stage 1 runs on the builder's own architecture: it syntax-checks the PHP files (a broken file
 # fails the build, not the first request) and assembles the tree the runtime stage copies.
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS build
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS build
 RUN apk add --no-cache php83-cli
 WORKDIR /src
 COPY public/ public/
@@ -15,7 +15,7 @@ RUN find public src bin -name '*.php' -print0 | xargs -0 -n1 php83 -l >/dev/null
 # Stage 2: Alpine, lighttpd and php-cgi. Every PHP extension the app uses is installed:
 # curl (sources), mbstring (search text), ctype, zlib (catalog dumps), simplexml (BrickLink XML
 # imports); json is built into PHP. tests/php/ExtensionsTest.php checks the code against this list.
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache \
         lighttpd \
         php83 php83-cgi php83-curl php83-mbstring php83-ctype php83-zlib php83-openssl php83-simplexml php83-gd \
