@@ -1,5 +1,5 @@
 {
-  "_comment": "Reference sets of the weekly source check (docs/SOURCES.md). Keys: source, set, label, name (default true), min_pdfs, min_scans, min_images.",
+  "_comment": "Reference sets of the weekly source check (docs/SOURCES.md). Keys: source, set, label, name (default true), min_pdfs, min_scans, min_images, unavailable (true: not offered now, never fails, the note says when it is back; #207).",
   "references": [
     { "source": "lego.com", "set": "42115", "label": "set with two booklets (JSON page, #211)", "min_pdfs": 2, "min_images": 1 },
     { "source": "lego.com", "set": "31099", "label": "recent set with several booklets", "min_pdfs": 3, "min_images": 1 },
@@ -10,7 +10,8 @@
     { "source": "archive.org", "set": "6080", "label": "old set with an uploaded PDF", "min_pdfs": 1 },
     { "source": "brickinstructions.com", "set": "6080", "label": "old set, page scans", "min_scans": 5 },
     { "source": "brickinstructions.com", "set": "375", "label": "oldest set, the site has no name", "name": false, "min_scans": 5 },
-    { "source": "cobi.eu", "set": "cobi/2149", "label": "COBI set with two manual versions", "min_pdfs": 2, "min_images": 1 },
-    { "source": "cobi.eu", "set": "cobi/26600-s3", "label": "COBI second edition", "min_pdfs": 1 }
+    { "source": "cobi.eu", "set": "cobi/4858", "label": "COBI set in the shop: name and picture (#207)", "min_images": 1 },
+    { "source": "cobi.eu", "set": "cobi/2149", "label": "COBI manuals, two versions (none online since December 2026, #207)", "min_pdfs": 2, "unavailable": true },
+    { "source": "cobi.eu", "set": "cobi/26600-s3", "label": "COBI manuals, second edition (none online since December 2026, #207)", "min_pdfs": 1, "unavailable": true }
   ]
 }

@@ -20,6 +20,22 @@ final class HttpClientTest extends TestCase
         $this->assertSame(500, $http->get(SimServer::url() . '/de-de/service/building-instructions/10005')['status']);
     }
 
+    public function testGetOnceTellsHowLongToWait(): void
+    {
+        $http = new HttpClient(5, 2);
+        $limited = $http->getOnce(SimServer::url() . '/limited/sitemap.xml');
+        $this->assertSame([429, 'local_rate_limited', 120], [$limited['status'], $limited['body'], $limited['retry_after']]);
+        $ok = $http->getOnce(SimServer::url() . '/sitemap.xml');
+        $this->assertSame([200, 0, ''], [$ok['status'], $ok['retry_after'], $ok['error']]);
+        $this->assertSame(0, (new HttpClient(1, 0))->getOnce('http://127.0.0.1:9/')['status']);
+        $now = 1798000000;
+        $this->assertSame(120, HttpClient::retryAfter('120', $now));
+        $this->assertSame(90, HttpClient::retryAfter(gmdate('D, d M Y H:i:s', $now + 90) . ' GMT', $now));
+        $this->assertSame(0, HttpClient::retryAfter(gmdate('D, d M Y H:i:s', $now - 90) . ' GMT', $now), 'a date in the past');
+        $this->assertSame(0, HttpClient::retryAfter('', $now));
+        $this->assertSame(0, HttpClient::retryAfter('soon, maybe', $now));
+    }
+
     public function testGetWithoutAServer(): void
     {
         $r = (new HttpClient(1, 0))->get('http://127.0.0.1:9/');

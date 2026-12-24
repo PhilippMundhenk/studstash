@@ -172,23 +172,71 @@ already complete is not looked up again unless the user asks.
 - The name is read from the page title (`LEGO Instructions for set 6080 King's Castle, Castle -
   Lion Knights`); the site writes `{null}` for unknown names, which is dropped.
 
-### cobi.eu (COBI sets, #62)
+### cobi.eu (COBI sets, #62, #207)
 
-- The catalog `cobibricks.com/manuals-catalog` (two pages) links about 50 theme pages; each theme
-  page lists its manuals as links to `cobi.eu/instructions/<theme>/<number>-cobi/` with the number
+**Since 2026-12-24 (#207):** COBI moved to a Shopify shop on `cobi.com`. `cobibricks.com/manuals-catalog`
+and `cobi.eu` answer `301` to the shop's home page, and the shop offers no manuals: neither the home
+page nor the page sitemap nor the FAQ lists building instructions. So the source has two parts now.
+
+**Names and pictures (on with `sources.cobi`)** come from the shop's product sitemap:
+`cobi.com/sitemap.xml` lists `sitemap_products_<n>.xml` (the copies below `/fr-fr/` etc. are not
+read), whose `<url>` entries have the product page and an `<image:image>` with the box picture (on
+`cdn.shopify.com`) and a title such as `COBI U-Boot VIIB U-47 Submarine : Set #4858`. The number
+comes from the title (`Set #4858`, `#26600-S3` becomes `cobi/26600-s3`) or the end of the page's
+handle, the name is the title without "COBI" and the number. On 2026-12-24 the sitemap had 459
+products, 447 of them sets with a number. Only sets the shop sells now are known; older ones keep
+what they have.
+
+- Requests: the sitemap index and the product sitemap, **at most once a day** (the list is kept in
+  `<data>/cache/cobi-shop.tsv`: number, name, picture, page), one at a time, plus one picture per set
+  when the set is downloaded. Product pages and the shop's JSON are never fetched.
+- The shop rate-limits quickly: on 2026-12-24 product pages answered `429 local_rate_limited` after
+  about ten requests. A `429` (or any other failure) keeps the old list and waits for `Retry-After`
+  (at least a minute, without one an hour, at most a day), remembered in `<data>/cache/cobi-shop.wait`.
+- **robots.txt** (`https://cobi.com/robots.txt`, read 2026-12-24, twice): the standard Shopify file.
+  `User-agent: *`, `Allow: /`, and `Disallow` for `/admin`, `/cart`, `/checkout`, `/account`, `/apps`,
+  `/services`, `/*.json`, `/products/*.json`, `/collections/*/products/*` and filter, sort and preview
+  parameters. The sitemaps are allowed (`Sitemap:` lines point to them). `https://cdn.shopify.com/robots.txt`
+  disallows only some scripts.
+- **Terms** (`https://cobi.com/pages/terms-conditions`, "These Terms and Conditions shall apply from:
+  17.09.2026", read 2026-12-24): sales terms. § 3 "Use of the Store": "Browsing Goods and placing orders
+  through the Store are free of charge. […] It is prohibited to provide unlawful content through the
+  Store, undertake activities that interfere with its operation, or use the Store in a manner that
+  infringes the rights of COBI or third parties." Two cached sitemap requests a day and one picture
+  per downloaded set, with the honest User-Agent, do not interfere with the shop's operation. The
+  pictures are kept privately with the owner's set, as the manuals were.
+
+**Manuals (`sources.cobi_manuals`, default `false`)** stay switched off while COBI offers none online.
+A COBI set without instructions says so on its page and points to *Add by hand* with brand COBI and
+its number: for a set whose instructions no source has (`instructions_missing`), *Add by hand* puts
+the PDFs or booklet photos into the existing set and keeps its name, picture and tags. When the
+manuals are back and the setting is switched on, the re-check (#212) fetches the waiting sets. The
+code for the old place is kept for that:
+
+- The catalog `cobibricks.com/manuals-catalog` (two pages) linked about 50 theme pages; each theme
+  page listed its manuals as links to `cobi.eu/instructions/<theme>/<number>-cobi/` with the number
   and name as text (`2149 BMW R75 (v.1)`, `26609 - Boeing 747`, `26600/s3 - …` for a second
   edition, stored as `cobi/26600-s3`). The list (number, name, manual URL) is kept in
   `<data>/cache/cobi-manuals.tsv` and fetched again after 30 days (about 55 requests, one per second);
   a failed refresh keeps the old list.
-- Every manual is a FlippingBook; its PDF is `files/assets/common/downloads/publication.pdf` and its
-  cover `files/assets/cover300.jpg`. All versions of a set (`v.1`, `v.2`) are downloaded; the cover of
-  the first is the picture. Manual URLs are rebuilt on the configured host
+- Every manual was a FlippingBook; its PDF `files/assets/common/downloads/publication.pdf`, its
+  cover `files/assets/cover300.jpg`. All versions of a set (`v.1`, `v.2`) are downloaded; the shop's
+  picture is preferred to the cover. Manual URLs are rebuilt on the configured host
   (`sources.cobi_manuals_base_url`), so a page cannot send the download elsewhere.
-- **Terms** (checked 2026-12-06): `robots.txt` of cobibricks.com and cobi.eu disallow only `/ajax`,
-  `/api`, search and query strings, none of which is used. COBI's copyright notice
-  (`cobibricks.com/copyright`) forbids copying its content "for commercial or non-private purposes";
-  a private copy of the manual of a set one owns, on one's own server, is neither. The manuals are
-  never shared further.
+- **Terms then** (checked 2026-12-06): `robots.txt` of cobibricks.com and cobi.eu disallowed only `/ajax`,
+  `/api`, search and query strings. COBI's copyright notice (`cobibricks.com/copyright`, gone since)
+  forbade copying its content "for commercial or non-private purposes"; a private copy of the manual
+  of a set one owns, on one's own server, is neither. Read the terms of the new place again before
+  switching the manuals on.
+
+**Watching for the comeback.** About once a month (`bin/cobi-probe.php`, from `start.sh`'s hourly
+loop while COBI is on and its manuals are off) one light look, one request at a time: `cobi.com/service`
+(a page there with links to PDFs or manuals), the former catalogue `cobibricks.com/manuals-catalog`
+(themes again instead of the redirect), and the shop's page sitemap (a page about manuals or
+building instructions). A hit is logged and shown on the status page; the result is kept in
+`<data>/cobi-manuals-probe.txt`. A `429` or failure ends the look until the next day. **Nothing
+switches on by itself.** The workflow `source-check.yml` runs the same probe on the 3rd of every
+month and opens the issue "COBI manuals may be back" (one, assigned to the owner) when it finds them.
 
 ### Rebrickable API (BrickLink part numbers, #162, #194, opt-in)
 
@@ -352,6 +400,8 @@ What Studstash does about it:
   "brickinstructions": false,
   "brickinstructions_base_url": "https://lego.brickinstructions.com",
   "cobi": true,
+  "cobi_shop_url": "https://cobi.com",
+  "cobi_manuals": false,
   "cobi_base_url": "https://cobibricks.com",
   "cobi_manuals_base_url": "https://cobi.eu",
   "warn_days": 7
@@ -363,7 +413,7 @@ instructions, for at least two different sets (`0` switches the warning off). Ea
 line to `<data>/source-lookups.tsv` (time, source, set, `ok`/`none`/`fail`); lines older than 90
 days are dropped.
 
-Environment: `STUDSTASH_SOURCES_ARCHIVE_ORG`, `STUDSTASH_SOURCES_BRICKINSTRUCTIONS`, `STUDSTASH_SOURCES_COBI`, `STUDSTASH_SOURCES_WARN_DAYS`,
+Environment: `STUDSTASH_SOURCES_ARCHIVE_ORG`, `STUDSTASH_SOURCES_BRICKINSTRUCTIONS`, `STUDSTASH_SOURCES_COBI`, `STUDSTASH_SOURCES_COBI_MANUALS`, `STUDSTASH_SOURCES_WARN_DAYS`,
 `STUDSTASH_HTTP_DELAY_MS`, and the `..._BASE_URL` keys (the tests point them at the simulator).
 
 ## Weekly check against the real sites
@@ -384,7 +434,10 @@ green again; an open issue under the old title "Source check failed: <source>" i
 is never a second one. The results also go into the job summary of the run. (#211: the check had
 been red for ten days without anyone noticing.) To add a reference, add a line to
 the JSON file; keys are `source`, `set`, `label`, `name` (default true), `min_pdfs`, `min_scans`,
-`min_images`. Locally: `php bin/source-check.php` (needs network; not part of the test suites).
+`min_images`, and `unavailable` (#207): something a source does not offer now, such as COBI's
+manuals. Such a reference never fails the run; its note says "expected unavailable" or "available
+again". COBI is checked with one normal reference for the shop's name and picture (4858) and its
+manuals references marked `unavailable`. Locally: `php bin/source-check.php` (needs network; not part of the test suites).
 
 ## Adding a source
 

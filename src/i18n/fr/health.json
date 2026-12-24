@@ -44,5 +44,6 @@
   "health.log_empty": "Le journal est vide.",
   "health.disk_label": "Espace disque",
   "health.source_failing": "%s n’a trouvé d’instructions pour aucun des %d sets cherchés ces %d derniers jours. Le site a peut-être changé ; une mise à jour de Studstash peut être nécessaire.",
-  "health.source_last_ok": "La dernière fois qu’il a trouvé des instructions : %s."
+  "health.source_last_ok": "La dernière fois qu’il a trouvé des instructions : %s.",
+  "health.cobi_manuals_back": "Les instructions COBI sont peut-être de retour en ligne : %s (trouvé %s). Relisez docs/SOURCES.md, puis activez « Instructions COBI » dans les réglages si leurs conditions le permettent. Rien n’a été activé."
 }

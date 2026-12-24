@@ -123,8 +123,11 @@ more) are planned, see below.
   printer, or as a PDF sheet of 3 × 8 labels (70 × 37 mm) for any printer. While they are off, no
   label button appears anywhere.
 
-- **COBI sets** download like LEGO sets: type `cobi/` and the number (for example `cobi/2149`);
-  the manuals come from COBI's manuals catalog (all versions of a set), for your private use.
+- **COBI sets** download like LEGO sets: type `cobi/` and the number (for example `cobi/4858`);
+  the name and the box picture come from COBI's shop on cobi.com. COBI offers no manuals online
+  since December 2026, so their download is switched off (`sources.cobi_manuals`); add the PDF or
+  photos of the booklet with *Add by hand* (brand COBI, the set's number). Studstash looks once a
+  month whether the manuals are back and says so on the status page.
 - **Other brands and your own booklets.** In advanced mode, *Add by hand* takes a set of any
   brand with its name, PDFs or photos of the booklet pages and a picture of the box. A brand
   filter appears once there is more than one brand.
@@ -206,7 +209,8 @@ The sources of instructions (section `sources`, or `STUDSTASH_SOURCES_<KEY>` var
 |---|---|---|
 | `archive_org` | `true` | Look for old sets on archive.org when lego.com has no instructions |
 | `brickinstructions` | `false` | Page scans from brickinstructions.com (opt-in) |
-| `cobi` | `true` | COBI's manuals for COBI sets |
+| `cobi` | `true` | Names and box pictures of COBI sets from the shop on cobi.com (its sitemap, at most once a day) |
+| `cobi_manuals` | `false` | COBI's manuals; off because COBI offers none online since December 2026 (#207). The status page says when they may be back |
 | `warn_days` | `7` | The status page warns when a source found no instructions for any set looked up in this many days (a changed site, #211); `0` = never |
 
 Sets without instructions are asked for again (section `recheck`, or `STUDSTASH_RECHECK_<KEY>` variables, #212):

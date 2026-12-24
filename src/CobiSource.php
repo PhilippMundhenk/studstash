@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Studstash;
 
 /**
- * COBI's manuals (#62): cobibricks.com/manuals-catalog lists the themes (two pages), each theme page
- * lists its manuals as links to cobi.eu/instructions/<theme>/<number>-cobi/ with the number and name
- * as text, and each manual is a FlippingBook whose PDF is files/assets/common/downloads/publication.pdf,
- * its cover files/assets/cover300.jpg. COBI's copyright notice forbids copying for commercial or
- * non-private purposes; a private copy of the manual of a set one owns is what this does
- * (docs/SOURCES.md). The list of manuals (about 50 theme pages) is kept in
- * <data>/cache/cobi-manuals.tsv (number, name, manual URL) and fetched again after LIST_DAYS days.
+ * COBI sets (#62, #207). Two parts:
+ *  - Names and box pictures from COBI's shop on cobi.com (CobiShop, the shop's product sitemap,
+ *    cached a day, polite about 429). On by default with sources.cobi.
+ *  - Manuals, off by default (sources.cobi_manuals): COBI moved to cobi.com in December 2026 and
+ *    offers no manuals online since (#207). The code for the old place stays for when they are back:
+ *    cobibricks.com/manuals-catalog listed the themes (two pages), each theme page its manuals as
+ *    links to cobi.eu/instructions/<theme>/<number>-cobi/, each manual a FlippingBook whose PDF is
+ *    files/assets/common/downloads/publication.pdf, its cover files/assets/cover300.jpg. COBI's
+ *    copyright notice forbade copying for commercial or non-private purposes; a private copy of the
+ *    manual of a set one owns is what this did (docs/SOURCES.md). The list of manuals is kept in
+ *    <data>/cache/cobi-manuals.tsv (number, name, manual URL) and fetched again after LIST_DAYS days.
  */
 final class CobiSource implements Source
 {
@@ -26,6 +30,10 @@ final class CobiSource implements Source
         private readonly string $catalogUrl = 'https://cobibricks.com',
         private readonly string $manualsUrl = 'https://cobi.eu',
         private readonly ?Log $log = null,
+        /** the shop's names and pictures (#207); null: none */
+        private readonly ?CobiShop $shop = null,
+        /** sources.cobi_manuals: COBI offers no manuals online since December 2026 (#207) */
+        private readonly bool $manualsOn = false,
     ) {
     }
 
@@ -39,18 +47,42 @@ final class CobiSource implements Source
         if ($id->brand !== 'cobi') {
             throw new SourceException('cobi.eu only has COBI sets');
         }
-        $manuals = array_values(array_filter($this->manuals(), fn (array $m): bool => strcasecmp($m['number'], $id->number) === 0));
-        if ($manuals === []) {
-            throw new SourceException("COBI's manuals catalog has no set {$id->number}");
+        $manuals = [];
+        $why = 'COBI manuals are switched off';
+        if ($this->manualsOn) {
+            try {
+                $manuals = array_values(array_filter($this->manuals(), fn (array $m): bool => strcasecmp($m['number'], $id->number) === 0));
+                $why = "COBI's manuals catalog has no set {$id->number}";
+            } catch (SourceException $e) {
+                $why = $e->getMessage();
+            }
+        }
+        $sold = $this->shop?->find($id->number);
+        if ($manuals === [] && $sold === null) {
+            throw new SourceException($this->shop === null ? $why : "$why, and cobi.com's shop has no set {$id->number}");
         }
         $assets = [];
-        $pictures = [];
+        $covers = [];
         foreach ($manuals as $m) {
             $assets[] = $m['url'] . 'files/assets/common/downloads/publication.pdf';
-            $pictures[] = $m['url'] . 'files/assets/cover300.jpg';
+            $covers[] = $m['url'] . 'files/assets/cover300.jpg';
         }
-        $name = trim((string) preg_replace('/\s*\(v\.\s*\d+\)\s*$/i', '', $manuals[0]['name']));
-        return new SourceResult($name !== '' ? $name : null, $manuals[0]['url'], [...$assets, $pictures[0]], $this->name(), [$pictures[0]]);
+        // the shop's box picture is better than a manual's cover
+        $picture = ($sold['image'] ?? '') !== '' ? $sold['image'] : ($covers[0] ?? null);
+        $name = $manuals !== [] ? trim((string) preg_replace('/\s*\(v\.\s*\d+\)\s*$/i', '', $manuals[0]['name'])) : (string) ($sold['name'] ?? '');
+        return new SourceResult(
+            $name !== '' ? $name : null,
+            $manuals[0]['url'] ?? (string) ($sold['url'] ?? ''),
+            $picture === null ? $assets : [...$assets, $picture],
+            $this->name(),
+            $picture === null ? [] : [$picture],
+        );
+    }
+
+    /** True while COBI manuals are switched on (sources.cobi_manuals, #207). */
+    public function manualsOn(): bool
+    {
+        return $this->manualsOn;
     }
 
     /**

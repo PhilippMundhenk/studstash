@@ -82,3 +82,6 @@
 
 /* #212: instructions that came later */
 .set-new-instructions { color: var(--ok); font-weight: 600; margin: 4px 0; }
+
+/* #207: why a COBI set has no instructions, and how to add them */
+.set-note { max-width: 60ch; padding: 8px 12px; border-left: 4px solid var(--warn); background: var(--card); border-radius: 6px; }

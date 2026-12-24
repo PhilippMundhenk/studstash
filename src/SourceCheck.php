@@ -18,15 +18,30 @@ final class SourceCheck
     }
 
     /**
+     * A reference with "unavailable": true is something a source does not offer now (COBI's manuals,
+     * #207): it never fails the run, and its note says whether it is still unavailable or back (all
+     * its expectations met).
+     *
      * @param list<array<string, mixed>> $references each with source, set and optionally label,
-     *        name (default true), min_pdfs, min_scans, min_images
-     * @return list<array{source: string, set: string, label: string, ok: bool, problems: list<string>}>
+     *        name (default true), min_pdfs, min_scans, min_images, unavailable
+     * @return list<array{source: string, set: string, label: string, ok: bool, problems: list<string>, note?: string}>
      */
     public function run(array $references): array
     {
         $results = [];
         foreach ($references as $ref) {
             $problems = $this->check($ref);
+            if (($ref['unavailable'] ?? false) === true) {
+                $results[] = [
+                    'source' => (string) $ref['source'],
+                    'set' => (string) $ref['set'],
+                    'label' => (string) ($ref['label'] ?? ''),
+                    'ok' => true,
+                    'problems' => [],
+                    'note' => $problems === [] ? 'available again' : 'expected unavailable (' . implode('; ', $problems) . ')',
+                ];
+                continue;
+            }
             $results[] = [
                 'source' => (string) $ref['source'],
                 'set' => (string) $ref['set'],
@@ -94,7 +109,7 @@ final class SourceCheck
     {
         $text = '';
         foreach ($results as $r) {
-            $text .= sprintf("%s  %s %s%s\n", $r['ok'] ? 'ok  ' : 'FAIL', $r['source'], $r['set'], $r['label'] !== '' ? " ({$r['label']})" : '');
+            $text .= sprintf("%s  %s %s%s%s\n", $r['ok'] ? 'ok  ' : 'FAIL', $r['source'], $r['set'], $r['label'] !== '' ? " ({$r['label']})" : '', isset($r['note']) ? " — {$r['note']}" : '');
             foreach ($r['problems'] as $problem) {
                 $text .= "      - $problem\n";
             }

@@ -62,5 +62,8 @@
   "settings.section.recheck": "निर्देश फिर से खोजना",
   "settings.recheck.enabled": "बिना निर्देश वाले सेटों के लिए स्रोतों से फिर पूछें",
   "settings.recheck.daily_for_days": "पहले इतने दिनों तक हर दिन (दिन)",
-  "settings.recheck.weekly_for_days": "फिर इतने दिनों तक हर हफ़्ते (दिन), उसके बाद हर महीने"
+  "settings.recheck.weekly_for_days": "फिर इतने दिनों तक हर हफ़्ते (दिन), उसके बाद हर महीने",
+  "settings.sources.cobi_shop_url": "COBI दुकान का पता",
+  "settings.sources.cobi_manuals": "COBI निर्देश",
+  "settings.sources.cobi_manuals.help": "बंद: दिसंबर 2026 से COBI ऑनलाइन कोई निर्देश नहीं देता। COBI सेटों के नाम और तस्वीरें अब भी दुकान से आती हैं। Studstash महीने में एक बार देखता है कि निर्देश लौटे या नहीं, और स्थिति पेज पर बताता है।"
 }

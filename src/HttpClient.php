@@ -43,6 +43,45 @@ class HttpClient
     }
 
     /**
+     * One page, asked for once, with the wait a 429 or 503 answer asks for (Retry-After in seconds,
+     * or as a date; 0 when not given), for sites that rate-limit (cobi.com, #207). Never retried here:
+     * the caller backs off.
+     *
+     * @return array{status: int, body: string, error: string, retry_after: int}
+     */
+    public function getOnce(string $url, ?int $now = null): array
+    {
+        $retry = '';
+        $this->throttle($url);
+        $ch = $this->handle($url);
+        curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use (&$retry): int {
+            if (stripos($line, 'retry-after:') === 0) {
+                $retry = trim(substr($line, 12));
+            }
+            return strlen($line);
+        });
+        $body = curl_exec($ch);
+        $result = [
+            'status' => (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
+            'body' => is_string($body) ? $body : '',
+            'error' => curl_error($ch),
+            'retry_after' => self::retryAfter($retry, $now ?? time()),
+        ];
+        curl_close($ch);
+        return $result;
+    }
+
+    /** Seconds to wait from a Retry-After value (seconds or an HTTP date); 0 when empty or past. */
+    public static function retryAfter(string $value, int $now): int
+    {
+        if (ctype_digit($value)) {
+            return (int) $value;
+        }
+        $time = $value === '' ? false : strtotime($value);
+        return $time === false ? 0 : max(0, $time - $now);
+    }
+
+    /**
      * The first bytes of a URL (a range request; a server that ignores it sends everything and the
      * answer is cut), to check that a file is what it claims to be without downloading it.
      *

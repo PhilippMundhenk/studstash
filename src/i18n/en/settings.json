@@ -62,5 +62,8 @@
   "settings.section.recheck": "Checking again for instructions",
   "settings.recheck.enabled": "Ask the sources again for sets without instructions",
   "settings.recheck.daily_for_days": "Every day for the first (days)",
-  "settings.recheck.weekly_for_days": "Then every week until (days), then every month"
+  "settings.recheck.weekly_for_days": "Then every week until (days), then every month",
+  "settings.sources.cobi_shop_url": "Address of the COBI shop",
+  "settings.sources.cobi_manuals": "COBI manuals",
+  "settings.sources.cobi_manuals.help": "Off: COBI offers no manuals online since December 2026. Names and pictures of COBI sets still come from the shop. Studstash looks once a month whether the manuals are back and says so on the status page."
 }

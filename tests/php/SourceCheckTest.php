@@ -73,6 +73,19 @@ final class SourceCheckTest extends TestCase
         $this->assertMatchesRegularExpression('#^first PDF http://127.0.0.1:9/a.pdf: .+#', $this->problems(['source' => 'broken', 'set' => '1'])[0]);
     }
 
+    public function testSomethingExpectedUnavailableNeverFails(): void
+    {
+        $results = $this->check()->run([
+            ['source' => 'lego.com', 'set' => '99999', 'label' => 'gone', 'min_pdfs' => 1, 'unavailable' => true],
+            ['source' => 'lego.com', 'set' => '10001', 'label' => 'back', 'min_pdfs' => 3, 'unavailable' => true],
+        ]);
+        $this->assertSame([true, true], array_column($results, 'ok'));
+        $this->assertSame([[], []], array_column($results, 'problems'));
+        $this->assertStringStartsWith('expected unavailable (lookup failed: failed to fetch instruction index', $results[0]['note']);
+        $this->assertSame('available again', $results[1]['note']);
+        $this->assertStringContainsString("ok    lego.com 10001 (back) — available again\n", SourceCheck::report($results));
+    }
+
     public function testBadReferences(): void
     {
         $this->assertSame(['the reference names an unknown source or an invalid set'], $this->problems(['source' => 'nowhere', 'set' => '1']));

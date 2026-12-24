@@ -23,8 +23,11 @@ final class Config
             'archive_org_base_url' => 'https://archive.org',
             'brickinstructions' => false,
             'brickinstructions_base_url' => 'https://lego.brickinstructions.com',
-            // COBI's manuals (#62): the catalog on cobibricks.com, the manuals on cobi.eu
+            // COBI sets (#62, #207): names and pictures from the shop on cobi.com; the manuals (the old catalog on
+            // cobibricks.com, the manuals on cobi.eu) are off: COBI offers none online since December 2026
             'cobi' => true,
+            'cobi_shop_url' => 'https://cobi.com',
+            'cobi_manuals' => false,
             'cobi_base_url' => 'https://cobibricks.com',
             'cobi_manuals_base_url' => 'https://cobi.eu',
             // the status page warns when every lookup of a source in this many days failed (#211); 0 = off

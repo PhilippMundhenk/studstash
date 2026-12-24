@@ -93,6 +93,8 @@ php /var/www/bin/queue.php "$DATA_DIR" >/dev/null 2>&1 &
     while true; do
         php /var/www/bin/catalog.php scheduled >>"$LOG_FILE" 2>&1 || true
         php /var/www/bin/recheck.php "$DATA_DIR" >/dev/null 2>&1 || true
+        # COBI's manuals: one light look a month whether they are back (#207); never switches them on
+        php /var/www/bin/cobi-probe.php "$DATA_DIR" >/dev/null 2>&1 || true
         php /var/www/bin/queue.php "$DATA_DIR" >/dev/null 2>&1 || true
         sleep 3600
     done

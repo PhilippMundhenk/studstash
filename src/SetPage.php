@@ -14,9 +14,10 @@ final class SetPage
      * @param array<string, string> $cookie
      * @param bool $omr omr.enabled: link to the set's page in the LDraw OMR (#203)
      * @param string $studbench the address of Studbench when it is connected (#197), '' otherwise
+     * @param bool $cobiManuals sources.cobi_manuals: off, a COBI set without instructions says why (#207)
      * @return array{0: int, 1: string} HTTP status and the page
      */
-    public static function render(Library $library, Catalog $catalog, I18n $i18n, array $cookie, string $assetVersion, string $rawId, ?Mode $mode = null, ?Labels $labels = null, bool $omr = false, string $studbench = ''): array
+    public static function render(Library $library, Catalog $catalog, I18n $i18n, array $cookie, string $assetVersion, string $rawId, ?Mode $mode = null, ?Labels $labels = null, bool $omr = false, string $studbench = '', bool $cobiManuals = true): array
     {
         $id = SetId::parse($rawId);
         $dir = $id === null ? null : $library->dirOf($id);
@@ -28,6 +29,8 @@ final class SetPage
         $vars = [
             'set' => $info, 'strings' => $strings, 'assetVersion' => $assetVersion, 'meta' => null, 'parts' => null,
             'colors' => [], 'names' => [], 'images' => [], 'adjust' => [], 'corrections' => self::correctionStrings($i18n),
+            // #207: COBI offers no manuals online; a COBI set without instructions points to adding them by hand
+            'noCobiManuals' => !$cobiManuals && $id?->brand === 'cobi' && $info !== null && $info['instructions'] === [],
             'labels' => $labels, 'catalogReady' => false, 'missing' => [], 'missingTotal' => 0, 'figImages' => [], 'binOf' => [], 'model3d' => null,
         ];
         if ($info !== null) {

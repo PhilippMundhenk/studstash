@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Studstash\Tests;
 
 use Studstash\Library;
+use Studstash\SetPage;
+use Studstash\I18n;
+use Studstash\Catalog;
 use Studstash\Log;
 use Studstash\ManualSets;
 use Studstash\SetId;
@@ -120,6 +123,50 @@ final class ManualSetsTest extends TestCase
         $this->assertSame("name: Mine\n", $this->set('custom/x'));
         $this->assertSame(['set.txt'], array_values(array_diff(scandir("{$this->dir}/sets/custom/x"), ['.', '..'])));
         $this->assertSame(['x'], array_values(array_diff(scandir("{$this->dir}/sets/custom"), ['.', '..'])), 'no temporary folder left');
+    }
+
+    public function testASetWithoutInstructionsOnlineGetsThemByHand(): void
+    {
+        $this->file('sets/cobi/9005/set.txt', "name: My Truck\ntag: Attic\nimage: 9005-box-front.png\ninstructions_missing: 2026-12-24\nsource: cobi.eu\nsource_url: https://cobi.com/products/x\n");
+        $this->file('sets/cobi/9005/9005-box-front.png', $this->png());
+        $r = $this->manual()->add(SetId::parse('cobi/9005'), 'Other name', [$this->upload('a.pdf', "%PDF-1.4\na"), $this->upload('p1.jpg', $this->jpeg())], $this->upload('front.png', $this->png()));
+        $this->assertSame(['ok' => true, 'error' => null, 'status' => 200, 'id' => 'cobi/9005'], $r);
+        $meta = $this->set('cobi/9005');
+        $this->assertStringContainsString("name: My Truck\ntag: Attic\n", $meta, 'name and tags stay');
+        $this->assertStringContainsString("instruction: instruction-1.pdf\ninstruction: booklet.pdf\n", $meta);
+        $this->assertStringContainsString("source: manual\n", $meta);
+        $this->assertStringNotContainsString('instructions_missing', $meta);
+        $this->assertStringNotContainsString('source_url', $meta);
+        $this->assertStringNotContainsString('image: cover.png', $meta, 'the set has a picture: the cover is not used');
+        $this->assertFileDoesNotExist("{$this->dir}/sets/cobi/9005/cover.png");
+        $this->assertStringContainsString('[cobi/9005] instructions added by hand: 1 PDFs, 1 photos', (string) file_get_contents($this->log->file));
+        // now it has instructions: a second time is refused
+        $this->assertSame(409, $this->manual()->add(SetId::parse('cobi/9005'), 'x', [$this->upload('b.pdf', '%PDF')], null)['status']);
+
+        // a set without a picture takes the cover
+        $this->file('sets/cobi/9003/set.txt', "name: Gone\ninstructions_missing: 2026-12-24\n");
+        $this->manual()->add(SetId::parse('cobi/9003'), 'x', [$this->upload('c.pdf', '%PDF-1.4')], $this->upload('front.png', $this->png()));
+        $this->assertStringContainsString('image: cover.png', $this->set('cobi/9003'));
+        // a file of that name in the way
+        $this->file('sets/cobi/9008/set.txt', "instructions_missing: 2026-12-24\n");
+        $this->file('sets/cobi/9008/booklet.jpg', 'in the way');
+        $r = $this->manual()->add(SetId::parse('cobi/9008'), 'x', [$this->upload('p.jpg', $this->jpeg())], null);
+        $this->assertSame([500, 'Cannot write booklet.jpg'], [$r['status'], $r['error']]);
+        $this->assertSame('in the way', file_get_contents("{$this->dir}/sets/cobi/9008/booklet.jpg"));
+    }
+
+    public function testTheSetPageSaysWhyACobiSetHasNoInstructions(): void
+    {
+        $this->file('sets/cobi/9005/set.txt', "name: Truck\ninstructions_missing: 2026-12-24\n");
+        $this->file('sets/lego/10004/set.txt', "name: Retired\ninstructions_missing: 2026-12-24\n");
+        $page = fn (string $id, bool $manuals): string => SetPage::render($this->lib, new Catalog($this->dir), new I18n('en'), [], '1', $id, null, null, false, '', $manuals)[1];
+        $html = $page('cobi/9005', false);
+        $this->assertStringContainsString('<p id="set-no-cobi-manuals" class="set-note">COBI offers no building instructions online at the moment.', $html);
+        $this->assertStringContainsString('brand COBI, number 9005.</p>', $html);
+        $this->assertStringNotContainsString('set-no-cobi-manuals', $page('cobi/9005', true), 'manuals switched on');
+        $this->assertStringNotContainsString('set-no-cobi-manuals', $page('lego/10004', false));
+        $this->file('sets/cobi/9005/a.pdf', '%PDF');
+        $this->assertStringNotContainsString('set-no-cobi-manuals', $page('cobi/9005', false), 'it has instructions');
     }
 
     public function testStorageProblems(): void

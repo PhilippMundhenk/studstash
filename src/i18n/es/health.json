@@ -44,5 +44,6 @@
   "health.log_empty": "El registro está vacío.",
   "health.disk_label": "Uso de disco",
   "health.source_failing": "%s no encontró instrucciones para ninguno de los %d sets buscados en los últimos %d días. Puede que el sitio haya cambiado; quizá haga falta actualizar Studstash.",
-  "health.source_last_ok": "La última vez que encontró instrucciones fue el %s."
+  "health.source_last_ok": "La última vez que encontró instrucciones fue el %s.",
+  "health.cobi_manuals_back": "Puede que las instrucciones de COBI vuelvan a estar en línea: %s (encontrado %s). Vuelve a leer docs/SOURCES.md y activa «Instrucciones de COBI» en los ajustes si sus condiciones lo permiten. No se ha activado nada."
 }

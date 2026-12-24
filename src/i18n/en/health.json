@@ -44,5 +44,6 @@
   "health.log_empty": "The log is empty.",
   "health.disk_label": "Disk use",
   "health.source_failing": "%s found no instructions for any of the %d sets looked up in the last %d days. The site may have changed; an update of Studstash may be needed.",
-  "health.source_last_ok": "It last found instructions on %s."
+  "health.source_last_ok": "It last found instructions on %s.",
+  "health.cobi_manuals_back": "COBI manuals may be back online: %s (found %s). Read docs/SOURCES.md again, then switch on \"COBI manuals\" in the settings if their terms allow it. Nothing was switched on."
 }

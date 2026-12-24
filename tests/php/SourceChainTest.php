@@ -149,6 +149,18 @@ final class SourceChainTest extends TestCase
         $this->assertSame('6000321.png', $found->fileNames[SimServer::url() . '/products/pdf/10032/6000321.png']);
     }
 
+    public function testCobiLookupsAreNotCountedWhileItsManualsAreOff(): void
+    {
+        $sim = SimServer::url();
+        $cobi = ['STUDSTASH_SOURCES_COBI_SHOP_URL' => $sim, 'STUDSTASH_SOURCES_COBI_BASE_URL' => $sim, 'STUDSTASH_SOURCES_COBI_MANUALS_BASE_URL' => $sim];
+        $off = SourceChain::fromConfig($this->config($cobi), new HttpClient(5, 0), $this->log) ?? $this->fail('no chain');
+        $this->assertSame('Sample Tank', $off->lookup(SetId::parse('cobi/9001'))->name);
+        $this->assertSame([], SourceStats::forDataDir($this->dir)->read(), 'no COBI lookup can bring instructions now');
+        $on = SourceChain::fromConfig($this->config($cobi + ['STUDSTASH_SOURCES_COBI_MANUALS' => '1']), new HttpClient(5, 0), $this->log) ?? $this->fail('no chain');
+        $this->assertTrue($on->lookup(SetId::parse('cobi/9001'))->hasInstructions());
+        $this->assertSame(['cobi.eu cobi/9001 ok'], array_map(fn (array $r): string => "{$r['source']} {$r['set']} {$r['result']}", SourceStats::forDataDir($this->dir)->read()));
+    }
+
     public function testNobodyKnowsTheSet(): void
     {
         foreach (['99999', 'nanoblock/NBH-1'] as $id) {

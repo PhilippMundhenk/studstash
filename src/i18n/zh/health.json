@@ -44,5 +44,6 @@
   "health.log_empty": "日志为空。",
   "health.disk_label": "磁盘使用",
   "health.source_failing": "%s 在 %d 个套装中一份说明书也没有找到（最近 %d 天内查找）。该网站可能已改版，可能需要更新 Studstash。",
-  "health.source_last_ok": "上次找到说明书是在 %s。"
+  "health.source_last_ok": "上次找到说明书是在 %s。",
+  "health.cobi_manuals_back": "COBI 说明书可能已重新上线：%s（发现于 %s）。请重新阅读 docs/SOURCES.md，若其条款允许，再在设置中开启“COBI 说明书”。没有自动开启任何功能。"
 }
