@@ -61,7 +61,9 @@ final class CobiManualsProbe
             // a page with links to PDFs or to manuals, not just the word (the shop's pages say "instructions" in product texts)
             "$shop/service" => fn (string $body): bool => preg_match('#href="[^"]*(?:\.pdf|/instructions/|/manuals?\b)#i', $body) === 1,
             rtrim($this->catalogUrl, '/') . '/manuals-catalog' => fn (string $body): bool => CobiSource::parseThemes($body) !== [],
-            "$shop/sitemap.xml" => fn (string $body): bool => $this->pagesSitemapHasManuals($body, $now, $where, $error),
+            "$shop/sitemap.xml" => function (string $body) use ($now, &$where, &$error): bool {
+                return $this->pagesSitemapHasManuals($body, $now, $where, $error);
+            },
         ];
         foreach ($looks as $url => $hit) {
             $r = $this->http->getOnce($url, $now);

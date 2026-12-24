@@ -67,7 +67,8 @@ final class CobiManualsProbeTest extends TestCase
 
     public function testFromConfig(): void
     {
-        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_SOURCES_COBI_SHOP_URL' => SimServer::url() . '/back', 'STUDSTASH_SOURCES_COBI_BASE_URL' => SimServer::url() . '/pagesback', 'STUDSTASH_HTTP_DELAY_MS' => '0']);
-        $this->assertTrue(CobiManualsProbe::fromConfig($config, new Log("{$this->dir}/test.log"))->run()['found']);
+        // addresses in config.json have no path: the simulator's root, where the old catalog answers again
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_SOURCES_COBI_SHOP_URL' => SimServer::url(), 'STUDSTASH_SOURCES_COBI_BASE_URL' => SimServer::url(), 'STUDSTASH_HTTP_DELAY_MS' => '0']);
+        $this->assertSame(SimServer::url() . '/manuals-catalog', CobiManualsProbe::fromConfig($config, new Log("{$this->dir}/test.log"))->run()['where']);
     }
 }
