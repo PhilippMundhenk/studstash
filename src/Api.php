@@ -35,6 +35,8 @@ final class Api
         /** the download queue (#32) and what starts its worker; null: no queue */
         private readonly ?Queue $queue = null,
         private readonly ?\Closure $wake = null,
+        /** checks sets without instructions again (#212); null: the action answers that it is off */
+        private readonly ?Recheck $recheck = null,
     ) {
     }
 
@@ -54,9 +56,10 @@ final class Api
         $backfill = Backfill::fromConfig($config, $log);
         $updater = CatalogUpdater::fromConfig($config, $log);
         $queue = new Queue($config->dataDir, $log);
-        $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue);
+        $recheck = $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null;
+        $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue, (int) $config->get('sources', 'warn_days'), $recheck);
         $wake = $config->get('queue', 'autostart') === true ? fn (): bool => Queue::spawnWorker($config->dataDir) : null;
-        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake);
+        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck);
     }
 
     /** Starts bin/backfill.php in the background; nothing from the request goes into the command. */
@@ -73,7 +76,7 @@ final class Api
      * @param array<string, mixed> $files $_FILES
      */
     /** Changes that simple mode refuses on the server (#14): nothing in simple mode deletes or changes data. */
-    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore',
+    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck',
         'tag_group_add', 'tag_group_mandatory', 'tag_group_remove', 'tag_value_add', 'tag_value_rename', 'tag_value_remove'];
 
     /** The tag actions (#20); tags_set is allowed in simple mode but only ever adds a tag there. */
@@ -139,7 +142,7 @@ final class Api
         if ($action === 'mode' && $method === 'GET') {
             return Response::json(200, ['ok' => true, 'advanced' => $this->advanced($cookie), 'pin' => $this->mode?->hasPin() ?? false]);
         }
-        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', ...self::TAG_ACTIONS], true)) {
+        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', ...self::TAG_ACTIONS], true)) {
             return Response::json(404, ['ok' => false, 'error' => 'Unknown action']);
         }
         if ($method !== 'POST') {
@@ -189,6 +192,7 @@ final class Api
             // simple mode never downloads an owned set again (that would change it)
             'download' => $this->download($id, trim((string) ($post['source'] ?? '')), !$advanced || ($post['only_new'] ?? '') === '1', ($post['queue'] ?? '') === '1'),
             'repair' => $this->repair($id),
+            'recheck' => $this->recheckNow($id),
             'ignore', 'unignore' => $this->ignore($id, $action === 'ignore'),
             'delete' => $this->delete($id),
             'rename' => $this->rename($id, (string) ($post['name'] ?? '')),
@@ -594,6 +598,17 @@ final class Api
         $removed = $this->health?->removeBroken($id) ?? 0;
         $this->log->line('api', "repair {$id->id()}: $removed broken files removed, downloading again");
         return $this->download($id->id(), '', false);
+    }
+
+    /** Queues a set without instructions to be checked again now (#212). */
+    private function recheckNow(string $id): Response
+    {
+        if ($this->recheck === null) {
+            return Response::json(409, ['ok' => false, 'error' => 'Checking again is switched off (recheck.enabled in config.json)', 'kind' => 'off']);
+        }
+        $r = $this->recheck->checkNow($id);
+        $this->log->line('api', $r['ok'] ? "recheck $id queued" : "recheck $id refused: {$r['error']}");
+        return $r['ok'] ? Response::json(200, ['ok' => true]) : Response::json(400, ['ok' => false, 'error' => $r['error']]);
     }
 
     /** Downloads the catalog (unless unchanged) and fills the sets from it. */

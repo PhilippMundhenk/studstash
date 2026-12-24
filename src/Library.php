@@ -11,6 +11,16 @@ final class Library
 
     /** set.txt key of a set marked as having no instructions online (#132). */
     public const IGNORED = 'instructions_ignored';
+
+    /** How long a set shows "New instructions" after they arrived (#212). */
+    public const NEW_DAYS = 30;
+
+    /** $date (Y-m-d) when it is at most NEW_DAYS old, else null. */
+    public static function recent(?string $date, ?int $now = null): ?string
+    {
+        $time = $date !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? strtotime("$date UTC") : false;
+        return $time !== false && ($now ?? time()) - $time <= self::NEW_DAYS * 86400 ? $date : null;
+    }
     private const LEGACY_NUMBER = '/^[0-9]{1,8}$/';
 
     private Brands $brands;
@@ -131,6 +141,8 @@ final class Library
             'links' => Links::for($id),
             'source' => $meta->get('source'),
             'no_instructions' => $meta->has('instructions_missing'),
+            // #212: the day instructions arrived for a set that had none, while it is recent (NEW_DAYS)
+            'new_instructions' => self::recent($meta->get('instructions_arrived')),
             // #132: marked by hand as having no instructions online; not retried, not listed as a problem
             'ignored' => $meta->has(self::IGNORED),
             'tags' => Tags::ofMeta($meta),

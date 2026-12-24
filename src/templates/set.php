@@ -41,6 +41,9 @@
             <h2 class="page-title set-title"><?= $e($set['title']) ?></h2>
             <?php $labelKind = 'set'; $labelValue = $set['id']; include __DIR__ . '/label-button.php'; /* labels (#35) */ ?>
             <p id="set-incomplete" class="set-incomplete"<?= $missingTotal === 0 ? ' hidden' : '' ?>><a href="missing.php"><?= $t('missing.incomplete', [$missingTotal]) ?></a></p>
+            <?php if (($set['new_instructions'] ?? null) !== null): /* #212 */ ?>
+            <p id="set-new-instructions" class="set-new-instructions"><?= $t('setpage.new_instructions', [\Studstash\Page::when($set['new_instructions'])]) ?></p>
+            <?php endif; ?>
             <p class="set-facts">#<?= $e($set['number']) ?><?php foreach (['year', 'theme', 'pieces'] as $key): if (($meta?->get($key) ?? '') !== ''): ?> · <?= $t("setpage.$key", [(string) $meta->get($key)]) ?><?php endif; endforeach; ?></p>
             <?php if ($advanced): /* changing the copies is an advanced-mode change (#14) */ ?>
             <form id="quantity-form" class="set-quantity" data-id="<?= $e($set['id']) ?>">

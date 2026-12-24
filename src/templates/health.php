@@ -101,6 +101,27 @@
 <?php endif; ?>
     </section>
 
+    <section class="health-section" aria-labelledby="health-recheck">
+        <h3 id="health-recheck" class="section-title"><?= $t('recheck.title') ?></h3>
+<?php if ($report['recheck'] === null): ?>
+        <p id="health-recheck-off"><?= $t('recheck.off') ?></p>
+<?php elseif ($report['recheck'] === []): ?>
+        <p id="health-recheck-none"><?= $t('recheck.none') ?></p>
+<?php else: ?>
+        <p class="health-note"><?= $t('recheck.hint') ?></p>
+        <ul class="health-problems" id="health-recheck-list" data-list-reveal>
+<?php foreach ($report['recheck'] as $r): ?>
+            <li class="health-problem" data-id="<?= $e($r['id']) ?>" data-next="<?= $e($r['next']) ?>">
+                <span class="health-problem-text"><strong><?= $e($r['name'] !== '' ? $r['name'] . ' (' . $num($r['id']) . ')' : $t('queue.set_number', [$num($r['id'])])) ?></strong>:
+                    <?= $t('recheck.dates', [$r['last'], $r['next']]) ?> <span class="health-links"><?= $links($r['id']) ?></span></span>
+                <button class="btn health-recheck" type="button" data-id="<?= $e($r['id']) ?>"><?= $t('recheck.now') ?></button>
+                <span class="health-result" role="status" aria-live="polite"></span>
+            </li>
+<?php endforeach; ?>
+        </ul>
+<?php endif; ?>
+    </section>
+
     <section class="health-section" aria-labelledby="health-problems">
         <h3 id="health-problems" class="section-title"><?= $t('health.problems_title') ?></h3>
 <?php if ($report['problems'] === null): ?>

@@ -12,6 +12,7 @@ use Studstash\I18n;
 use Studstash\Library;
 use Studstash\Log;
 use Studstash\Mode;
+use Studstash\Queue;
 use Studstash\SourceCheckLog;
 use Studstash\SourceStats;
 use Studstash\Version;
@@ -270,6 +271,39 @@ final class HealthTest extends TestCase
         $this->assertSame(403, $api->handle('POST', 'repair', ['set_id' => '10002'], self::OK)->status);
         $gone = Api::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => "{$this->dir}/missing", 'STUDSTASH_LOG_FILE' => "{$this->dir}/x.log"]), new I18n('en'));
         $this->assertSame(503, $gone->handle('GET', 'health', [], [])->status);
+    }
+
+    public function testCheckAgainNowAndTheListOfSetsWithoutInstructions(): void
+    {
+        $this->file('sets/lego/10002/set.txt', "name: <b>Tiny</b>\ninstructions_missing: 2026-12-10\n");
+        $api = $this->api();
+        $post = fn (string $id, array $cookie = self::ADMIN): array => [($r = $api->handle('POST', 'recheck', ['set_id' => $id], self::OK, [], $cookie))->status, $r->data()];
+        $this->assertSame([200, ['ok' => true]], $post('10002'));
+        $jobs = (new Queue($this->dir))->all();
+        $this->assertSame([['lego/10002', 'recheck']], array_map(fn (array $j): array => [$j['set'], $j['origin']], $jobs));
+        $this->assertSame(403, $post('10002', [])[0], 'simple mode');
+        $this->assertSame([400, 'Set not found: 10009'], [$post('10009')[0], $post('10009')[1]['error']]);
+        $this->assertStringContainsString('[api] recheck 10002 queued', (string) file_get_contents("{$this->dir}/studstash.log"));
+
+        $report = $api->handle('GET', 'status', [], [], [], self::ADMIN)->data();
+        $this->assertSame(['lego/10002'], array_column($report['recheck'], 'id'));
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log", 'STUDSTASH_QUEUE_AUTOSTART' => '0']);
+        $html = HealthPage::render(Health::fromConfig($config, new Log($config->logFile())), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($config), fn (): bool => true);
+        $this->assertStringContainsString('<h3 id="health-recheck" class="section-title">Sets without instructions</h3>', $html);
+        $this->assertStringContainsString('&lt;b&gt;Tiny&lt;/b&gt; (10002)', $html);
+        $this->assertStringContainsString('last checked ' . gmdate('Y-m-d') . ', next check ', $html);
+        $this->assertStringContainsString('<button class="btn health-recheck" type="button" data-id="lego/10002">Check again now</button>', $html);
+        $this->assertStringContainsString('"recheck.queued":"Added to the downloads', $html);
+
+        $off = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log", 'STUDSTASH_RECHECK_ENABLED' => '0']);
+        $offApi = Api::fromConfig($off, new I18n('en'));
+        $r = $offApi->handle('POST', 'recheck', ['set_id' => '10002'], self::OK, [], self::ADMIN);
+        $this->assertSame([409, 'off'], [$r->status, $r->data()['kind']]);
+        $this->assertNull($offApi->handle('GET', 'status', [], [], [], self::ADMIN)->data()['recheck']);
+        $this->assertStringContainsString('id="health-recheck-off"', HealthPage::render(Health::fromConfig($off, new Log($off->logFile())), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($off), fn (): bool => true));
+
+        $this->file('recheck.tsv', '');
+        $this->assertStringContainsString('id="health-recheck-none"', HealthPage::render(Health::fromConfig($config, new Log($config->logFile())), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($config), fn (): bool => true));
     }
 
     public function testRepairRefusalsAndFailure(): void

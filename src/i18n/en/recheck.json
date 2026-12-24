@@ -1,0 +1,10 @@
+{
+  "recheck.title": "Sets without instructions",
+  "recheck.hint": "Studstash asks the sources again for these sets: every day at first, then every week, then every month. Instructions often appear weeks after a set comes out.",
+  "recheck.none": "Every set has its instructions, or none was checked yet.",
+  "recheck.off": "Checking again is switched off (recheck.enabled in config.json).",
+  "recheck.dates": "last checked %s, next check %s",
+  "recheck.now": "Check again now",
+  "recheck.queued": "Added to the downloads; it is checked in the background.",
+  "recheck.failed": "Could not check again: %s"
+}

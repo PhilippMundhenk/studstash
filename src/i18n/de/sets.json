@@ -40,5 +40,6 @@
   "card.incomplete": "Unvollständig: %d fehlen",
   "card.more_booklets": "%d weitere Anleitungshefte",
   "sets.title": "Sets",
-  "sets.intro": "Alle Sets im Haus mit ihren Bauanleitungen. Suchen, nach Tag filtern, ein Set oder seine Hefte öffnen."
+  "sets.intro": "Alle Sets im Haus mit ihren Bauanleitungen. Suchen, nach Tag filtern, ein Set oder seine Hefte öffnen.",
+  "card.new_instructions": "Neue Anleitung"
 }

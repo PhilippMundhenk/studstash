@@ -1212,3 +1212,14 @@ html.has-lists .parts-more .btn { visibility: hidden; height: 1px; padding: 0; b
 .brand-chip .chip-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--chip); flex: none; }
 .brand-chip[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 2px var(--fg); }
 #brand-hint { margin: 0 0 12px; }
+
+/* instructions that came later for a set that had none (#212) */
+.new-instructions-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}

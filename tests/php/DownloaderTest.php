@@ -87,6 +87,21 @@ final class DownloaderTest extends TestCase
         $this->assertFalse($set['instructions'][0]['extra']);
     }
 
+    public function testInstructionsThatComeLaterAreMarkedAsNew(): void
+    {
+        $this->file('sets/lego/10002/set.txt', "name: My car\ninstructions_missing: 2026-12-01\nadded: 2026-12-01\n");
+        $this->downloader()->download(SetId::parse('10002'));
+        $meta = $this->setTxt('lego/10002');
+        $this->assertStringContainsString('instructions_arrived: ' . gmdate('Y-m-d') . "\n", $meta);
+        $this->assertStringNotContainsString('instructions_missing', $meta);
+        $this->assertStringContainsString('[lego/10002] new instructions arrived from lego.com', $this->logText());
+        $this->assertSame(gmdate('Y-m-d'), $this->lib->list()[0]['new_instructions']);
+
+        // a set that had its instructions all along is not "new"
+        $this->downloader()->download(SetId::parse('10001'));
+        $this->assertStringNotContainsString('instructions_arrived', $this->setTxt('lego/10001'));
+    }
+
     public function testInOrder(): void
     {
         $this->assertSame(['b.pdf', 'a.pdf', 'c.pdf', 'scans.pdf'], Downloader::inOrder(['a.pdf', 'b.pdf', 'c.pdf', 'scans.pdf'], ['x.png', 'b.pdf', 'a.pdf', 'c.pdf']));

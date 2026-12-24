@@ -30,6 +30,8 @@ final class Health
         private readonly ?Queue $queue = null,
         /** warn when every lookup of a source in this many days failed (#211); 0: never */
         private readonly int $warnDays = 7,
+        /** the sets without instructions that are checked again (#212); null: switched off */
+        private readonly ?Recheck $recheck = null,
     ) {
     }
 
@@ -43,6 +45,7 @@ final class Health
             CatalogUpdater::fromConfig($config, $log),
             new Queue($config->dataDir, $log),
             (int) $config->get('sources', 'warn_days'),
+            $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null,
         );
     }
 
@@ -105,6 +108,8 @@ final class Health
             'source_check' => SourceCheckLog::forDataDir($dir)->read(),
             // sources whose every lookup failed lately (#211)
             'source_warnings' => SourceStats::forDataDir($dir)->failing($this->warnDays),
+            // the sets without instructions with their last and next check (#212); null when switched off
+            'recheck' => $this->recheck?->list(),
             'log' => $this->logLines(25),
             'problems' => $slow['problems'] ?? null,
         ];

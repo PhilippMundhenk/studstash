@@ -182,6 +182,11 @@ final class Downloader
         if ($scans > 0) {
             $meta->set('scan_pages', (string) $scans);
         }
+        if ($has && $meta->has('instructions_missing')) {
+            // #212: instructions came for a set that had none; the set shows "New instructions" for a while
+            $meta->set('instructions_arrived', $today);
+            $this->log->line($scope, "new instructions arrived from $from");
+        }
         $meta->set('instructions_missing', $has || $hadPdfs ? null : $today);
         $meta->set('added', $meta->get('added') ?? $today);
         $meta->set('updated', $today);

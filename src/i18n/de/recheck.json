@@ -1,0 +1,10 @@
+{
+  "recheck.title": "Sets ohne Anleitung",
+  "recheck.hint": "Studstash fragt die Quellen für diese Sets erneut: zuerst täglich, dann wöchentlich, dann monatlich. Anleitungen erscheinen oft erst Wochen nach einem neuen Set.",
+  "recheck.none": "Jedes Set hat seine Anleitung, oder es wurde noch keines geprüft.",
+  "recheck.off": "Das erneute Prüfen ist ausgeschaltet (recheck.enabled in config.json).",
+  "recheck.dates": "zuletzt geprüft %s, nächste Prüfung %s",
+  "recheck.now": "Jetzt erneut prüfen",
+  "recheck.queued": "Zu den Downloads hinzugefügt; es wird im Hintergrund geprüft.",
+  "recheck.failed": "Erneutes Prüfen nicht möglich: %s"
+}

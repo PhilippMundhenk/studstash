@@ -16,6 +16,7 @@ final class HealthPage
         'queue.retry', 'queue.remove', 'queue.set_page', 'queue.set_number', 'ignore.button', 'ignore.failed',
         'queue.reason.waiting', 'queue.reason.running', 'queue.reason.retry', 'queue.reason.done', 'queue.reason.no_instructions',
         'queue.reason.unknown', 'queue.reason.unreachable', 'queue.reason.partial', 'queue.reason.failed',
+        'recheck.queued', 'recheck.failed',
     ];
 
     /**

@@ -2,7 +2,8 @@
 // button, simple mode and accessibility. Repairs download from the source simulator.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { test, expect, readData, DATA, axe, API_HEADERS, log, reloadedBy } from './fixtures.js';
+import { execFileSync } from 'node:child_process';
+import { test, expect, readData, DATA, LOG, axe, API_HEADERS, log, reloadedBy } from './fixtures.js';
 
 function put(relative, content = '') {
   const path = resolve(DATA, relative);
@@ -175,6 +176,59 @@ test('a source whose every lookup failed lately is warned about at the top (#211
   await expect(page.locator('.health-warning')).toHaveCount(0);
 });
 
+/** bin/recheck.php as the hourly loop of start.sh runs it (#212); it only queues, the app's worker downloads. */
+function recheckRun() {
+  const env = { ...process.env, STUDSTASH_DATA_DIR: DATA, STUDSTASH_LOG_FILE: LOG, STUDSTASH_QUEUE_AUTOSTART: '0' };
+  execFileSync('php', [resolve(import.meta.dirname, '../../bin/recheck.php'), DATA], { env });
+}
+
+const day = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+test('sets without instructions are listed with their next check; a later check brings the instructions (#212)', async ({ page }) => {
+  // added before, when lego.com had no PDFs for it yet
+  put('sets/lego/10002/set.txt', `name: Tiny Car\nadded: ${day()}\ninstructions_missing: ${day()}\n`);
+  recheckRun();
+  expect(log()).toContain('[recheck] migration: 1 LEGO sets without instructions since 2026-12-01 are checked again');
+  expect(log()).toContain('[lego/10002] queued (recheck)');
+  await openStatus(page);
+  const item = page.locator('#health-recheck-list li[data-id="lego/10002"]');
+  await expect(item).toContainText('Tiny Car (10002)');
+  await expect(item).toContainText(`last checked ${day()}, next check ${day(1)}`);
+  await axe(page);
+  // the button: the worker of the app asks the simulator, which has the PDF now
+  await item.locator('.health-recheck').click();
+  await expect(item.locator('.health-result')).toHaveText('Added to the downloads; it is checked in the background.');
+  await expect(item.locator('.health-recheck')).toBeDisabled();
+  await expect.poll(() => readData('sets/lego/10002/set.txt'), { timeout: 20000 }).toContain('instruction: 6000011.pdf');
+  expect(readData('sets/lego/10002/set.txt')).toContain(`instructions_arrived: ${day()}`);
+  expect(log()).toContain('[lego/10002] new instructions arrived from lego.com');
+  await page.goto('/');
+  await expect(page.locator('.card[data-id="lego/10002"] .new-instructions-badge')).toHaveText('New instructions');
+  await page.goto('/set.php?id=lego%2F10002');
+  await expect(page.locator('#set-new-instructions')).toHaveText(`New instructions arrived on ${day()}.`);
+  // the next run drops it from the list
+  recheckRun();
+  await openStatus(page);
+  await expect(page.locator('#health-recheck-none')).toBeVisible();
+});
+
+test('Check again now says when it could not be done (#212)', async ({ page }) => {
+  put('sets/lego/10004/set.txt', 'name: Retired Set\ninstructions_missing: 2026-11-01\n');
+  put('recheck.tsv', 'id\tsince\tlast\tnext\tchecks\nlego/10004\t2026-11-01\t2026-12-01\t2026-12-31\t3\n');
+  await openStatus(page);
+  const item = page.locator('#health-recheck-list li[data-id="lego/10004"]');
+  await expect(item).toContainText('last checked 2026-12-01, next check 2026-12-31');
+  await page.route('**/api.php?action=recheck', (route) => route.fulfill({ json: { ok: false, error: 'boom' } }));
+  await item.locator('.health-recheck').click();
+  await expect(item.locator('.health-result')).toHaveText('Could not check again: boom');
+  await expect(item.locator('.health-recheck')).toBeEnabled();
+  await page.unroute('**/api.php?action=recheck');
+  await page.route('**/api.php?action=recheck', (route) => route.abort());
+  await item.locator('.health-recheck').click();
+  await expect(item.locator('.health-result')).toHaveClass(/err/);
+  await expect(item.locator('.health-recheck')).toBeEnabled();
+});
+
 test.describe('simple mode', () => {
   test.use({ mode: 'simple' });
 
@@ -189,6 +243,9 @@ test.describe('simple mode', () => {
     const repair = await page.request.post('/api.php?action=repair', { form: { set_id: '30699' }, headers: API_HEADERS });
     expect(repair.status()).toBe(403);
     expect((await repair.json()).kind).toBe('simple_mode');
+    const recheck = await page.request.post('/api.php?action=recheck', { form: { set_id: '30699' }, headers: API_HEADERS });
+    expect(recheck.status()).toBe(403);
+    expect((await recheck.json()).kind).toBe('simple_mode');
   });
 });
 

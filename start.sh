@@ -87,10 +87,12 @@ php /var/www/bin/queue.php "$DATA_DIR" >/dev/null 2>&1 &
 
 # Local catalog (#18, bin/catalog.php): fill sets from the catalog once after start, and every
 # hour refresh it when catalog.refresh_days in config.json says so and fill new sets. Its lines
-# go to the log, which the tail above forwards.
+# go to the log, which the tail above forwards. Sets without instructions are queued to be asked
+# for again when their back-off says so (#212, bin/recheck.php, recheck.enabled in config.json).
 (
     while true; do
         php /var/www/bin/catalog.php scheduled >>"$LOG_FILE" 2>&1 || true
+        php /var/www/bin/recheck.php "$DATA_DIR" >/dev/null 2>&1 || true
         php /var/www/bin/queue.php "$DATA_DIR" >/dev/null 2>&1 || true
         sleep 3600
     done

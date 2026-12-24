@@ -45,6 +45,25 @@
     });
   }
 
+  // #212: check a set without instructions again now, through the download queue
+  for (const button of document.querySelectorAll('.health-recheck')) {
+    button.addEventListener('click', async () => {
+      const result = button.closest('li').querySelector('.health-result');
+      button.disabled = true;
+      let text;
+      try {
+        const data = await post('recheck', 'set_id=' + encodeURIComponent(button.dataset.id));
+        result.className = 'health-result ' + (data.ok ? 'ok' : 'err');
+        text = data.ok ? tr('recheck.queued') : tr('recheck.failed', data.error || '');
+      } catch {
+        result.className = 'health-result err';
+        text = tr('status.network_error');
+      }
+      result.textContent = text;
+      button.disabled = result.classList.contains('ok');
+    });
+  }
+
   // #132: mark a set as having no instructions online, or take the mark away; the page measures again
   for (const button of document.querySelectorAll('.health-ignore')) {
     button.addEventListener('click', async () => {

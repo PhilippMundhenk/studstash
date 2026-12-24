@@ -40,5 +40,6 @@
   "card.incomplete": "Incomplete: %d missing",
   "card.more_booklets": "%d more booklets",
   "sets.title": "Sets",
-  "sets.intro": "Every set in the house with its building instructions. Search, filter by tag, open a set or its booklets."
+  "sets.intro": "Every set in the house with its building instructions. Search, filter by tag, open a set or its booklets.",
+  "card.new_instructions": "New instructions"
 }

@@ -1,0 +1,10 @@
+{
+  "recheck.title": "没有说明书的套装",
+  "recheck.hint": "Studstash 会再次向来源查询这些套装：起初每天一次，然后每周一次，之后每月一次。说明书常在套装上市数周后才出现。",
+  "recheck.none": "每个套装都有说明书，或尚未检查任何套装。",
+  "recheck.off": "重新检查已关闭（config.json 中的 recheck.enabled）。",
+  "recheck.dates": "上次检查 %s，下次检查 %s",
+  "recheck.now": "立即重新检查",
+  "recheck.queued": "已加入下载队列，将在后台检查。",
+  "recheck.failed": "无法重新检查：%s"
+}
