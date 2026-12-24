@@ -10,6 +10,7 @@ use Studstash\Log;
 use Studstash\SetId;
 use Studstash\SourceChain;
 use Studstash\SourceException;
+use Studstash\SourceStats;
 
 final class SourceChainTest extends TestCase
 {
@@ -124,6 +125,28 @@ final class SourceChainTest extends TestCase
         $this->assertFalse($found->hasInstructions());
         $this->assertSame([], $found->scans);
         $this->assertCount(3, $found->tried, 'COBI is asked only about COBI sets');
+    }
+
+    public function testEveryLookupIsCountedPerSource(): void
+    {
+        $this->chain()->lookup(SetId::parse('6081'));
+        $this->chain()->lookup(SetId::parse('10032'));
+        $this->chain()->lookup(SetId::parse('10008'));
+        $lines = array_map(fn (array $r): string => "{$r['source']} {$r['set']} {$r['result']}", SourceStats::forDataDir($this->dir)->read());
+        $this->assertSame([
+            'lego.com lego/6081 fail',
+            'archive.org lego/6081 ok',
+            'lego.com lego/10032 ok',
+            'lego.com lego/10008 none',
+            'archive.org lego/10008 ok',
+        ], $lines);
+    }
+
+    public function testFileNamesAndExtraBookletsOfTheWinnerAreKept(): void
+    {
+        $found = $this->chain()->lookup(SetId::parse('10032'));
+        $this->assertSame([SimServer::url() . '/pdf/10032/6000320.pdf'], $found->extras);
+        $this->assertSame('6000321.png', $found->fileNames[SimServer::url() . '/products/pdf/10032/6000321.png']);
     }
 
     public function testNobodyKnowsTheSet(): void

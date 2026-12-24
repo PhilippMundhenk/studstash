@@ -70,7 +70,7 @@
                     <span class="pdf-badge">PDF</span>
                 <?php endif; ?>
                 </span>
-                <span class="booklet-name"><?= $t('viewer.booklet_n', [$i + 1]) ?></span>
+                <span class="booklet-name"><?= !empty($instr['extra']) ? $t('viewer.extra_booklet') : $t('viewer.booklet_n', [$i + 1]) ?></span>
             </a>
         </li>
         <?php endforeach; ?>

@@ -99,8 +99,23 @@ already complete is not looked up again unless the user asks.
 ### lego.com
 
 - Fetches `https://www.lego.com/<locale>/service/building-instructions/<number>`, the number
-  without its variant (`6080-1` becomes `6080`). The page lists the instruction PDFs
-  (`product.bi.core.pdf/<7 digits>.pdf`), their thumbnails and the pictures.
+  without its variant (`6080-1` becomes `6080`).
+- **Since December 2026 (checked 2026-12-24, #211)** the page embeds the set as JSON in
+  `<script id="__NEXT_DATA__" type="application/json">`: an object with `name`, `setNumber`,
+  `setImage.src` and `buildingInstructions`, a list of booklets with `pdf.pdfUrl`
+  (`https://assets.prod.dbix.i.lego.com/pdf/<set>/<7 digits>.pdf`), `pdf.coverImage.src` (on
+  `https://imageresizer.prod.dbix.i.lego.com/`), `sequence.element`/`sequence.total` (the booklet's
+  place) and `isAdditionalInfoBooklet`. Studstash takes the PDFs in their sequence, extra booklets
+  (additional information) after the others and marked `extra_booklet:` in set.txt, the covers as
+  thumbnails (stored under the PDF's base name) and the set picture. Only http(s) URLs on these two
+  hosts or on lego.com itself are taken. Verified that day with a few requests: 42652 (1 booklet),
+  71829 (1), 42115 (2), 31099 (3) and 10179 (1) find their PDFs; 6080 answers without any.
+- The page before that listed the PDFs as `https://www.lego.com/cdn/product-assets/product.bi.core.pdf/<7 digits>.pdf`
+  with thumbnails (`product.bi.core.png`) and pictures (`product.img.pri`); this pattern stays as a fallback.
+- The instruction CDN hosts are LEGO's own and serve the same files lego.com links for download;
+  `assets.prod.dbix.i.lego.com` has no robots.txt (404), the one of `imageresizer.prod.dbix.i.lego.com`
+  is empty, and www.lego.com's robots.txt does not disallow `/service/` (all read 2026-12-24). Every
+  request carries the honest User-Agent below.
 - Sets before about 2000 have no instructions there ("noResults"): the page answers 200 without PDFs,
   so the chain goes on.
 - robots.txt does not disallow `/service/`. The product pages (`/product/<n>`) sit behind a
@@ -315,11 +330,17 @@ What Studstash does about it:
   "brickinstructions_base_url": "https://lego.brickinstructions.com",
   "cobi": true,
   "cobi_base_url": "https://cobibricks.com",
-  "cobi_manuals_base_url": "https://cobi.eu"
+  "cobi_manuals_base_url": "https://cobi.eu",
+  "warn_days": 7
 }
 ```
 
-Environment: `STUDSTASH_SOURCES_ARCHIVE_ORG`, `STUDSTASH_SOURCES_BRICKINSTRUCTIONS`, `STUDSTASH_SOURCES_COBI`,
+`warn_days` (#211): the status page warns when every lookup of a source in that many days found no
+instructions, for at least two different sets (`0` switches the warning off). Each lookup adds a
+line to `<data>/source-lookups.tsv` (time, source, set, `ok`/`none`/`fail`); lines older than 90
+days are dropped.
+
+Environment: `STUDSTASH_SOURCES_ARCHIVE_ORG`, `STUDSTASH_SOURCES_BRICKINSTRUCTIONS`, `STUDSTASH_SOURCES_COBI`, `STUDSTASH_SOURCES_WARN_DAYS`,
 `STUDSTASH_HTTP_DELAY_MS`, and the `..._BASE_URL` keys (the tests point them at the simulator).
 
 ## Weekly check against the real sites
@@ -329,13 +350,16 @@ Run workflow). `bin/source-check.php` looks up the reference sets in
 `tools/source-check/references.json` on the real sites and checks, per reference, that a name is
 found, that there are at least the expected number of PDFs, page scans and pictures, and that the
 first PDF, scan and picture start like the real thing (a partial request, nothing large is
-downloaded). The list has a recent set with several booklets, a large set, an old set that lego.com
-answers without instructions, and the old sets of the other two sources. It also checks the
+downloaded). The list has sets with several booklets (42115, 31099), new sets (42652, 71829), a large set
+(10179), an old set that lego.com answers without instructions, and the old sets of the other two sources. It also checks the
 opt-in scan source; that does not switch it on for anybody.
 
-The run is red when a reference fails. `tools/source-check-report.sh` then opens the issue
-"Source check failed: <source>" (label `area: sources`) with the problems and the log, comments on it
-in the next red run, and closes it when the source is green again. To add a reference, add a line to
+The run is red when a reference fails. `tools/source-check-report.sh` then opens ONE issue
+"Source check failing: <source>" (label `area: sources`, assigned to the repository owner) with the
+problems and the log, comments on it in every further red run, and closes it when the source is
+green again; an open issue under the old title "Source check failed: <source>" is reused, so there
+is never a second one. The results also go into the job summary of the run. (#211: the check had
+been red for ten days without anyone noticing.) To add a reference, add a line to
 the JSON file; keys are `source`, `set`, `label`, `name` (default true), `min_pdfs`, `min_scans`,
 `min_images`. Locally: `php bin/source-check.php` (needs network; not part of the test suites).
 

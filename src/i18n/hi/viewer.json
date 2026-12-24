@@ -22,5 +22,6 @@
   "viewer.fit_width": "पृष्ठ की चौड़ाई में फ़िट करें",
   "viewer.two_pages": "दो पृष्ठ साथ-साथ",
   "viewer.fullscreen": "पूर्ण स्क्रीन",
-  "viewer.pages_of": "पृष्ठ %d–%d / %d"
+  "viewer.pages_of": "पृष्ठ %d–%d / %d",
+  "viewer.extra_booklet": "अतिरिक्त पुस्तिका"
 }

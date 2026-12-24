@@ -22,5 +22,6 @@
   "viewer.fit_width": "适应页面宽度",
   "viewer.two_pages": "双页并排",
   "viewer.fullscreen": "全屏",
-  "viewer.pages_of": "第 %d–%d 页，共 %d 页"
+  "viewer.pages_of": "第 %d–%d 页，共 %d 页",
+  "viewer.extra_booklet": "附加手册"
 }

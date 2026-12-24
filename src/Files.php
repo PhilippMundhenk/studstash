@@ -29,7 +29,8 @@ final class Files
             '/_Prod.*\.(png|jpe?g)$/i',
             '/Prod.*\.(png|jpe?g)$/i',
             '/WEB_PRI.*\.(png|jpe?g)$/i',
-            '/^' . $n . '_Box1.*\.(png|jpe?g)$/i',
+            // lego.com's set picture since #211 is a box picture, sometimes with a LEGO_ prefix
+            '/^(?:LEGO_)?' . $n . '_Box1.*\.(png|jpe?g)$/i',
         ];
         foreach ($patterns as $p) {
             foreach ($images as $img) {

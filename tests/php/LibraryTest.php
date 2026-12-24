@@ -81,7 +81,7 @@ final class LibraryTest extends TestCase
 
         $this->assertSame('Sample Plane', $new['title']);
         $this->assertSame('/downloads/sets/lego/10001/10001_Prod.png', $new['image']);
-        $this->assertSame([['pdf' => '/downloads/sets/lego/10001/b.pdf', 'thumb' => null, 'thumb_small' => null]], $new['instructions']);
+        $this->assertSame([['pdf' => '/downloads/sets/lego/10001/b.pdf', 'extra' => false, 'thumb' => null, 'thumb_small' => null]], $new['instructions']);
         $this->assertSame(2, $new['quantity']);
         $this->assertFalse($new['legacy']);
         $this->assertCount(5, $new['links']);
@@ -95,8 +95,8 @@ final class LibraryTest extends TestCase
         $this->assertSame('Propellerflugzeug', $v1['title']);
         $this->assertSame('/downloads/31099/31099_Prod.jpg', $v1['image']);
         $this->assertSame([
-            ['pdf' => '/downloads/31099/6308552.pdf', 'thumb' => '/downloads/31099/6308552.png', 'thumb_small' => null],
-            ['pdf' => '/downloads/31099/6309236.pdf', 'thumb' => null, 'thumb_small' => null],
+            ['pdf' => '/downloads/31099/6308552.pdf', 'extra' => false, 'thumb' => '/downloads/31099/6308552.png', 'thumb_small' => null],
+            ['pdf' => '/downloads/31099/6309236.pdf', 'extra' => false, 'thumb' => null, 'thumb_small' => null],
         ], $v1['instructions']);
         $this->assertSame(1, $v1['quantity']);
 

@@ -152,6 +152,29 @@ test('without problems the page says so and the source check was never run', asy
   await expect(page.locator('#health-source-never')).toContainText('bin/source-check.php --record');
 });
 
+test('a source whose every lookup failed lately is warned about at the top (#211)', async ({ page }) => {
+  const at = (msAgo) => new Date(Date.now() - msAgo).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  put('source-lookups.tsv', [
+    `${at(20 * 86400000)}\tlego.com\tlego/90001\tok`,
+    `${at(3600000)}\tlego.com\tlego/90002\tnone`,
+    `${at(60000)}\tlego.com\tlego/90003\tfail`,
+    `${at(60000)}\tarchive.org\tlego/90003\tok`,
+    '',
+  ].join('\n'));
+  await openStatus(page);
+  const warning = page.locator('.health-warning');
+  await expect(warning).toHaveCount(1);
+  await expect(warning).toHaveAttribute('data-source', 'lego.com');
+  await expect(warning).toHaveAttribute('role', 'alert');
+  await expect(warning).toContainText('lego.com found no instructions for any of the 2 sets looked up in the last 7 days.');
+  await expect(warning).toContainText(`It last found instructions on ${at(20 * 86400000).slice(0, 10)}.`);
+  await axe(page);
+  // a lookup that finds instructions again ends the warning
+  put('source-lookups.tsv', readData('source-lookups.tsv') + `${at(0)}\tlego.com\tlego/90004\tok\n`);
+  await page.reload();
+  await expect(page.locator('.health-warning')).toHaveCount(0);
+});
+
 test.describe('simple mode', () => {
   test.use({ mode: 'simple' });
 

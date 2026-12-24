@@ -27,6 +27,30 @@ final class SimulatorTest extends TestCase
         $this->assertStringContainsString('srcset="http://sim/cdn/product-assets/product.img.pri/10001_Prod.jpg?q=80 1x', $body);
     }
 
+    public function testTheJsonPageOfDecember2026(): void
+    {
+        [$status, $type, $body] = $this->sim->handle('GET', '/en-us/service/building-instructions/10032', 'http://sim');
+        $this->assertSame([200, 'text/html; charset=utf-8'], [$status, $type]);
+        $this->assertSame(1, preg_match('#<script id="__NEXT_DATA__" type="application/json">(.*?)</script>#', $body, $m));
+        $state = json_decode($m[1], true)['props']['pageProps']['initialApolloState']['customerService'];
+        $data = $state['getBuildingInstructionsForSet({"setNumber":"10032"})']['data'];
+        $this->assertSame(['Json Race Car', '10032'], [$data['name'], $data['setNumber']]);
+        $this->assertSame('http://sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10032/1/LEGO_10032_Box1_v29_1488.png', $data['setImage']['src']);
+        $this->assertSame(['http://sim/pdf/10032/6000320.pdf', 'http://sim/pdf/10032/6000321.pdf', 'http://sim/pdf/10032/6000322.pdf'], array_column(array_column($data['buildingInstructions'], 'pdf'), 'pdfUrl'), 'listed in reverse');
+        $this->assertSame([true, false, false], array_column($data['buildingInstructions'], 'isAdditionalInfoBooklet'));
+        $this->assertSame(['1', '2', '1'], array_column(array_column($data['buildingInstructions'], 'sequence'), 'element'));
+
+        $tree = $this->sim->handle('GET', '/en-us/service/building-instructions/10031', 'http://sim')[2];
+        $this->assertStringContainsString('"coverImage":{"src":"http://sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10031/1/10031_Box1_v29.png"', $tree, 'the cover is the set picture');
+        $this->assertStringContainsString('"setImage":null', $this->sim->handle('GET', '/en-us/service/building-instructions/10033', 'http://sim')[2]);
+
+        $get = fn (string $path): array => array_slice($this->sim->handle('GET', $path, 'http://sim'), 0, 2);
+        $this->assertSame([200, 'application/pdf'], $get('/pdf/10032/6000321.pdf'));
+        $this->assertSame([200, 'image/png'], $get('/products/pdf/10032/6000321.png'));
+        $this->assertSame([200, 'image/png'], $get('/legocdn/live/cdn/cs/catalog/assets/blt0000sim10031/1/10031_Box1_v29.png'));
+        $this->assertSame(404, $get('/pdf/10032/6000321.exe')[0]);
+    }
+
     public function testThumbnailsAndLdrawRenders(): void
     {
         $get = fn (string $path): int => $this->sim->handle('GET', $path, 'http://sim')[0];

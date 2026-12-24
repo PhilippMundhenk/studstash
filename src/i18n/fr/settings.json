@@ -57,5 +57,6 @@
   "settings.integrations.studbench_token.help": "Le mot de passe que Studbench envoie pour enregistrer un MOC ici. Il n'est plus jamais affiché ; saisissez le même dans Studbench.",
   "settings.section.omr": "Modèles de sets officiels (LDraw)",
   "settings.omr.enabled": "Lien vers le modèle LDraw d’un set",
-  "settings.omr.enabled.help": "Sur la page du set, un bouton ouvre la page du set dans le LDraw Official Model Repository ; vous y téléchargez le modèle et l’ajoutez au set. Studstash ne télécharge jamais rien lui-même depuis LDraw.org."
+  "settings.omr.enabled.help": "Sur la page du set, un bouton ouvre la page du set dans le LDraw Official Model Repository ; vous y téléchargez le modèle et l’ajoutez au set. Studstash ne télécharge jamais rien lui-même depuis LDraw.org.",
+  "settings.sources.warn_days": "Avertir sur la page d’état quand une source n’a rien trouvé pendant (jours, 0 = jamais)"
 }

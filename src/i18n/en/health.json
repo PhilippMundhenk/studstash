@@ -42,5 +42,7 @@
   "health.no_repair": "This brand has no online source.",
   "health.log_title": "Recent log lines",
   "health.log_empty": "The log is empty.",
-  "health.disk_label": "Disk use"
+  "health.disk_label": "Disk use",
+  "health.source_failing": "%s found no instructions for any of the %d sets looked up in the last %d days. The site may have changed; an update of Studstash may be needed.",
+  "health.source_last_ok": "It last found instructions on %s."
 }

@@ -9,7 +9,7 @@ use Studstash\LegoSource;
 use Studstash\SetId;
 use Studstash\SourceException;
 
-/** The page patterns (ported from tests/test_fetch_regex.sh) and lookups against the simulator. */
+/** The page patterns (ported from tests/test_fetch_regex.sh), the JSON page of December 2026 (#211) and lookups against the simulator. */
 final class LegoSourceTest extends TestCase
 {
     private const BASE = 'https://www.lego.com';
@@ -52,6 +52,109 @@ final class LegoSourceTest extends TestCase
         $this->assertSame('og', LegoSource::parseName('{"name":" ","setNumber":"1"}<meta property="og:title" content="og">', '1'));
         $this->assertNull(LegoSource::parseName('<meta property="og:title" content=" ">', '1'));
         $this->assertNull(LegoSource::parseName('<html>retired, no assets</html>', '10848'));
+    }
+
+    /** A page in the shape of December 2026 (#211), synthetic: made-up numbers and names. */
+    private static function jsonPage(array $sets, string $extra = ''): string
+    {
+        $state = ['customerService' => []];
+        foreach ($sets as $number => $set) {
+            $state['customerService']['getBuildingInstructionsForSet({"setNumber":"' . $number . '"})'] = ['status' => 'ok', 'data' => ['setNumber' => (string) $number] + $set];
+        }
+        return '<html><head><script id="__INITIAL_PROPS__" type="application/json" nonce="x">{"a":1}</script>'
+            . '<script type="application/json">not json</script>' . $extra
+            . '<script id="__NEXT_DATA__" type="application/json">' . json_encode(['props' => ['pageProps' => $state]], JSON_UNESCAPED_SLASHES) . '</script></head></html>';
+    }
+
+    private static function booklet(string $pdf, ?string $element, bool $extra = false, mixed $cover = null): array
+    {
+        return [
+            'isAdditionalInfoBooklet' => $extra,
+            'sequence' => $element === null ? null : ['total' => '9', 'element' => $element],
+            'pdf' => ['coverImage' => ['src' => $cover], 'pdfUrl' => $pdf],
+        ];
+    }
+
+    public function testJsonBookletsInTheirSequenceWithExtraBookletsLast(): void
+    {
+        $cdn = 'https://assets.prod.dbix.i.lego.com/pdf/90001';
+        $img = 'https://imageresizer.prod.dbix.i.lego.com';
+        $html = self::jsonPage([
+            '90002' => ['name' => 'Another Set', 'buildingInstructions' => [self::booklet("$cdn/1111111.pdf", '1')]],
+            '90001' => [
+                'name' => ' Test  Tower ',
+                'setImage' => ['src' => "$img/legocdn/live/cdn/cs/catalog/assets/blt1/1/90001_Box1_v29.png"],
+                'buildingInstructions' => [
+                    self::booklet("$cdn/7000003.pdf", '1', true, "$img/products/pdf/90001/7000003.png"),
+                    self::booklet("$cdn/7000002.pdf", '2', false, "$img/products/pdf/90001/7000002.png"),
+                    self::booklet("$cdn/7000001.pdf", '1', false, "$img/products/pdf/90001/7000001.png"),
+                    self::booklet("$cdn/7000001.pdf", '3'),
+                    self::booklet("$cdn/7000004.pdf", null, false, 'https://evil.example/x.png'),
+                    self::booklet('https://evil.example/pdf/90001/6666666.pdf', '4'),
+                    self::booklet('javascript:alert(1)', '5'),
+                    self::booklet("$cdn/7000005.zip", '6'),
+                    self::booklet("$cdn/7000006.pdf", '7', false, "$img/products/pdf/90001/7000006.svg"),
+                    ['pdfUrl' => "$cdn/7000007.pdf", 'sequence' => ['element' => '8']],
+                    'not a booklet',
+                ],
+            ],
+        ]);
+        $found = LegoSource::parseJson($html, self::BASE, '90001');
+        $this->assertSame('Test Tower', $found['name']);
+        $this->assertSame("$img/legocdn/live/cdn/cs/catalog/assets/blt1/1/90001_Box1_v29.png", $found['image']);
+        $this->assertSame(
+            ["$cdn/7000001.pdf", "$cdn/7000002.pdf", "$cdn/7000006.pdf", "$cdn/7000007.pdf", "$cdn/7000004.pdf", "$cdn/7000003.pdf"],
+            array_column($found['booklets'], 'pdf'),
+            'by sequence, a booklet without one after those with one, extra booklets last; foreign hosts, other schemes and other files dropped',
+        );
+        $this->assertSame([false, false, false, false, false, true], array_column($found['booklets'], 'extra'));
+        $this->assertSame(["$img/products/pdf/90001/7000001.png", "$img/products/pdf/90001/7000002.png", null, null, null, "$img/products/pdf/90001/7000003.png"], array_column($found['booklets'], 'cover'));
+        $this->assertSame(['1111111.pdf'], array_map('basename', array_column(LegoSource::parseJson($html, self::BASE, '90002')['booklets'], 'pdf')));
+        $this->assertSame('Another Set', LegoSource::parseJson($html, self::BASE, '12345')['name'], 'no set with the number: the first one');
+    }
+
+    public function testJsonPagesWithoutBooklets(): void
+    {
+        $none = ['name' => null, 'image' => null, 'booklets' => []];
+        $this->assertSame($none, LegoSource::parseJson('<html>no scripts</html>', self::BASE, '1'));
+        $this->assertSame($none, LegoSource::parseJson('<script type="application/json">{"props":{}}</script>', self::BASE, '1'));
+        $old = self::jsonPage(['6080' => ['name' => '', 'setImage' => ['src' => 'https://www.lego.com/cdn/cs/set/one_missing_brick.svg?x=1'], 'buildingInstructions' => []]]);
+        $this->assertSame($none, LegoSource::parseJson($old, self::BASE, '6080'), 'an old set: an empty list, no name, no usable picture');
+        $sameHost = self::jsonPage(['1' => ['name' => 'x', 'setImage' => ['src' => 'https://www.lego.com/a/1_Box1.jpg'], 'buildingInstructions' => [self::booklet('https://www.lego.com/pdf/1/1.pdf', '1')]]]);
+        $this->assertSame(['https://www.lego.com/pdf/1/1.pdf', 'https://www.lego.com/a/1_Box1.jpg'], [LegoSource::parseJson($sameHost, self::BASE, '1')['booklets'][0]['pdf'], LegoSource::parseJson($sameHost, self::BASE, '1')['image']], 'the host of the page itself is fine');
+    }
+
+    public function testLookupOfTheJsonPageAgainstTheSimulator(): void
+    {
+        $sim = SimServer::url();
+        $source = new LegoSource(new HttpClient(5, 0), $sim, 'en-us');
+        $found = $source->lookup(SetId::parse('10032'));
+        $this->assertSame('Json Race Car', $found->name);
+        $picture = "$sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10032/1/LEGO_10032_Box1_v29_1488.png";
+        $this->assertSame([
+            "$sim/pdf/10032/6000322.pdf",
+            "$sim/pdf/10032/6000321.pdf",
+            "$sim/pdf/10032/6000320.pdf",
+            "$sim/products/pdf/10032/6000322.png",
+            "$sim/products/pdf/10032/6000321.png",
+            "$sim/products/pdf/10032/6000320.png",
+            $picture,
+        ], $found->assets);
+        $this->assertSame([$picture], $found->pictures);
+        $this->assertSame(["$sim/pdf/10032/6000320.pdf"], $found->extras);
+        $this->assertSame('6000322.png', $found->fileNames["$sim/products/pdf/10032/6000322.png"]);
+        $this->assertTrue($found->hasInstructions());
+
+        // the only cover is the set's picture: it stays the picture and is fetched once
+        $tree = $source->lookup(SetId::parse('10031'));
+        $this->assertSame(["$sim/pdf/10031/6000311.pdf", "$sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10031/1/10031_Box1_v29.png"], $tree->assets);
+        $this->assertSame([], $tree->fileNames);
+        $this->assertSame([], $tree->extras);
+
+        $empty = $source->lookup(SetId::parse('10033'));
+        $this->assertSame('Json Without Booklets', $empty->name);
+        $this->assertSame([], $empty->assets);
+        $this->assertFalse($empty->hasInstructions());
     }
 
     public function testLookupAgainstTheSimulator(): void

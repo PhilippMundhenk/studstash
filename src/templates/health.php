@@ -40,6 +40,10 @@
         return $out;
     };
 ?>
+<?php foreach ($report['source_warnings'] as $warning): /* #211: a source that stopped working */ ?>
+    <p class="health-warning" role="alert" data-source="<?= $e($warning['source']) ?>"><?= $t('health.source_failing', [$warning['source'], $warning['sets'], $warning['days']]) ?>
+        <?= $warning['last_ok'] !== null ? $t('health.source_last_ok', [$warning['last_ok']]) : '' ?></p>
+<?php endforeach; ?>
     <p id="health-measured" class="health-note" role="status" data-measuring="<?= $measuring ? '1' : '0' ?>" data-run="<?= $e((string) ($report['run'] ?? '')) ?>">
         <?= $report['measured'] !== null ? $t('statusmeasure.measured', [(string) $report['measured']]) : $t('statusmeasure.none') ?>
         <?= $measuring ? $t('statusmeasure.measuring') : '' ?>

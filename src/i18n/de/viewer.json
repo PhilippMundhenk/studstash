@@ -22,5 +22,6 @@
   "viewer.fit_width": "Auf Seitenbreite einpassen",
   "viewer.two_pages": "Zwei Seiten nebeneinander",
   "viewer.fullscreen": "Vollbild",
-  "viewer.pages_of": "Seiten %d–%d von %d"
+  "viewer.pages_of": "Seiten %d–%d von %d",
+  "viewer.extra_booklet": "Zusatzheft"
 }

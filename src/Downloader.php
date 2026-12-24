@@ -77,7 +77,7 @@ final class Downloader
         $used = [];
         $targets = [];
         foreach ($found->assets as $url) {
-            $targets[$url] = $tmp . '/' . self::fileName($url, $used);
+            $targets[$url] = $tmp . '/' . self::fileName($found->fileNames[$url] ?? $url, $used);
         }
         $scanTargets = [];
         foreach (array_values($found->scans) as $i => $url) {
@@ -102,7 +102,7 @@ final class Downloader
         $downloaded = count($results) - $failed;
         $result = $results !== [] && $downloaded === 0
             ? $this->fail($scope, 'all downloads failed')
-            : $this->store($id, $tmp, $found, $known, $from, $downloaded, $failed);
+            : $this->store($id, $tmp, $found, $known, $from, $downloaded, $failed, array_map('basename', $targets));
         Files::removeTree($tmp);
         $lock?->release();
         return $result;
@@ -127,8 +127,11 @@ final class Downloader
         return $name;
     }
 
-    /** @return array{ok: bool, error: ?string, downloaded: int, failed: int, no_instructions: bool, source: ?string} */
-    private function store(SetId $id, string $tmp, SourceResult $found, ?SetCandidate $known, string $from, int $downloaded, int $failed): array
+    /**
+     * @param array<string, string> $names URL => file name of every asset, in the order the source gave them
+     * @return array{ok: bool, error: ?string, downloaded: int, failed: int, no_instructions: bool, source: ?string}
+     */
+    private function store(SetId $id, string $tmp, SourceResult $found, ?SetCandidate $known, string $from, int $downloaded, int $failed, array $names): array
     {
         $scope = $id->id();
         $files = $this->bookletFromScans($scope, $tmp, Files::list($tmp));
@@ -147,6 +150,11 @@ final class Downloader
             }
         }
         $image = Files::mainImage($files, $id->baseNumber());
+        if ($image === null && $found->pictures !== []) {
+            // the source's own picture of the set, whatever its name (lego.com's since #211: "2007_10179_front.png")
+            $first = $names[$found->pictures[0]] ?? '';
+            $image = in_array($first, $files, true) ? $first : null;
+        }
         if ($image === null && !$meta->has('image')) {
             // the catalog's box picture is a better cover than the first page of a scanned booklet
             $image = array_values(preg_grep('/^catalog-image\.\w+$/', $files) ?: [])[0] ?? (in_array('scans.jpg', $files, true) ? 'scans.jpg' : null);
@@ -159,8 +167,11 @@ final class Downloader
         if ($current === [] && $existing !== null) {
             $current = Files::pdfs(Files::list($existing));
         }
-        $instructions = array_values(array_unique(array_merge($current, Files::pdfs($files))));
+        $instructions = array_values(array_unique(array_merge($current, self::inOrder(Files::pdfs($files), array_values($names)))));
         $meta->setAll('instruction', $instructions);
+        // extra booklets (additional information, #211) are named so the set page can say so
+        $extras = array_intersect_key($names, array_flip($found->extras));
+        $meta->setAll('extra_booklet', array_values(array_intersect(array_unique(array_merge($meta->all('extra_booklet'), $extras)), $instructions)));
         $hadPdfs = $existing !== null && Files::pdfs(Files::list($existing)) !== [];
         $has = $found->hasInstructions() && Files::pdfs($files) !== [];
         if ($has || !$hadPdfs) {
@@ -201,6 +212,21 @@ final class Downloader
             'no_instructions' => $noInstructions,
             'source' => $from,
         ];
+    }
+
+    /**
+     * $pdfs in the order of $order (the booklet order of the source); those not in it after them.
+     *
+     * @param list<string> $pdfs
+     * @param list<string> $order
+     * @return list<string>
+     */
+    public static function inOrder(array $pdfs, array $order): array
+    {
+        $rank = array_flip($order);
+        $position = array_flip($pdfs);
+        usort($pdfs, fn (string $a, string $b): int => [$rank[$a] ?? PHP_INT_MAX, $position[$a]] <=> [$rank[$b] ?? PHP_INT_MAX, $position[$b]]);
+        return $pdfs;
     }
 
     /** Fetches the catalog's picture of the set; a failure is logged and does not fail the download. */
