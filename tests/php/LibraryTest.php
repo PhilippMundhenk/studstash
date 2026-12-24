@@ -118,8 +118,8 @@ final class LibraryTest extends TestCase
     public function testNewInstructionsShowForThirtyDays(): void
     {
         $now = (int) strtotime('2026-12-31 10:00:00 UTC');
-        $this->assertSame('2026-12-01', Library::recent('2026-12-01', $now));
-        $this->assertNull(Library::recent('2026-11-30', $now));
+        $this->assertSame('2026-12-02', Library::recent('2026-12-02', $now));
+        $this->assertNull(Library::recent('2026-12-01', $now), 'thirty days and ten hours');
         $this->assertNull(Library::recent('soon', $now));
         $this->assertNull(Library::recent(null, $now));
     }
