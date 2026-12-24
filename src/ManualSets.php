@@ -68,9 +68,15 @@ final class ManualSets
             return $this->refuse(500, 'Cannot create the set folder, check the permissions of the data folder');
         }
         $lock = Lock::acquire($this->library->dataDir, $id->path());
-        $result = $this->library->dirOf($id) !== null
-            ? $this->refuse(409, "The set {$id->id()} exists already")
-            : $this->build($id, $name, $tmp, $pdfs, $photos, $cover === null ? null : ['path' => $cover['path'], 'ext' => $coverKind === 'png' ? 'png' : 'jpg']);
+        $existing = $this->library->dirOf($id);
+        $coverFile = $cover === null ? null : ['path' => $cover['path'], 'ext' => $coverKind === 'png' ? 'png' : 'jpg'];
+        $result = match (true) {
+            $existing === null => $this->build($id, $name, $tmp, $pdfs, $photos, $coverFile),
+            // #207: a set whose instructions no source has (a COBI set, whose manuals are not online) gets them by hand
+            ($pdfs !== [] || $photos !== []) && Files::pdfs(Files::list($existing)) === [] && ($this->library->meta($existing, $id)?->has('instructions_missing') ?? false)
+                => $this->fill($id, $existing, $tmp, $pdfs, $photos, $coverFile),
+            default => $this->refuse(409, "The set {$id->id()} exists already"),
+        };
         Files::removeTree($tmp);
         $lock?->release();
         return $result;
@@ -88,6 +94,74 @@ final class ManualSets
         foreach (['id' => $id->id(), 'brand' => $id->brand, 'number' => $id->number, 'name' => $name] as $key => $value) {
             $meta->set($key, $value);
         }
+        $staged = $this->stage($tmp, $pdfs, $photos, $cover);
+        if (isset($staged['error'])) {
+            return $staged['error'];
+        }
+        [$instructions, $image] = [$staged['instructions'], $staged['image']];
+        $meta->set('image', $image);
+        $meta->setAll('instruction', $instructions);
+        $today = gmdate('Y-m-d');
+        $meta->set('source', 'manual');
+        $meta->set('added', $today);
+        $meta->set('updated', $today);
+        $target = $this->library->dataDir . '/' . $id->path();
+        if (!$this->library->save($tmp, $meta) || !@rename($tmp, $target)) {
+            return $this->refuse(500, "Cannot move the set to $target");
+        }
+        $this->log->line($id->id(), 'added by hand: ' . count($pdfs) . ' PDFs, ' . count($photos) . " photos — '$name'");
+        return ['ok' => true, 'error' => null, 'status' => 200, 'id' => $id->id()];
+    }
+
+    /**
+     * The instructions of a set that is there already without any (#207): the files go into its
+     * folder, the name, picture, tags and everything else stay; a cover is used only when the set has
+     * no picture.
+     *
+     * @param list<string> $pdfs
+     * @param list<string> $photos
+     * @param ?array{path: string, ext: string} $cover
+     * @return array{ok: bool, error: ?string, status: int, id: ?string}
+     */
+    private function fill(SetId $id, string $dir, string $tmp, array $pdfs, array $photos, ?array $cover): array
+    {
+        $meta = $this->library->meta($dir, $id) ?? Meta::parse('');
+        $hasImage = $meta->has('image') || Files::mainImage(Files::list($dir), $id->baseNumber()) !== null;
+        $staged = $this->stage($tmp, $pdfs, $photos, $hasImage ? null : $cover);
+        if (isset($staged['error'])) {
+            return $staged['error'];
+        }
+        foreach (Files::list($tmp) as $file) {
+            if (file_exists("$dir/$file") || !@rename("$tmp/$file", "$dir/$file")) {
+                return $this->refuse(500, "Cannot write $file");
+            }
+        }
+        if (!$hasImage && $staged['image'] !== null) {
+            $meta->set('image', $staged['image']);
+        }
+        $today = gmdate('Y-m-d');
+        $meta->setAll('instruction', $staged['instructions']);
+        $meta->set('instructions_missing', null);
+        $meta->set('source', 'manual');
+        $meta->set('source_url', null);
+        $meta->set('updated', $today);
+        if (!$this->library->save($dir, $meta)) {
+            return $this->refuse(500, "Cannot write $dir/set.txt");
+        }
+        $this->log->line($id->id(), 'instructions added by hand: ' . count($pdfs) . ' PDFs, ' . count($photos) . ' photos');
+        return ['ok' => true, 'error' => null, 'status' => 200, 'id' => $id->id()];
+    }
+
+    /**
+     * Copies the files into $tmp under their names in the set folder.
+     *
+     * @param list<string> $pdfs
+     * @param list<string> $photos
+     * @param ?array{path: string, ext: string} $cover
+     * @return array{instructions: list<string>, image: ?string}|array{error: array{ok: bool, error: ?string, status: int, id: ?string}}
+     */
+    private function stage(string $tmp, array $pdfs, array $photos, ?array $cover): array
+    {
         // [source, file name in the set folder]; the photos become a booklet, the first one its cover
         $copies = [];
         $instructions = [];
@@ -107,25 +181,14 @@ final class ManualSets
         }
         foreach ($copies as [$from, $file]) {
             if (!@copy($from, "$tmp/$file")) {
-                return $this->refuse(500, "Cannot write $file");
+                return ['error' => $this->refuse(500, "Cannot write $file")];
             }
         }
         // the photos passed the JPEG check, so the booklet can be made
         if ($photos !== [] && !AtomicFile::write("$tmp/booklet.pdf", (string) PdfBooklet::fromJpegs($photos))) {
-            return $this->refuse(500, 'Cannot write the booklet');
+            return ['error' => $this->refuse(500, 'Cannot write the booklet')];
         }
-        $meta->set('image', $image);
-        $meta->setAll('instruction', $instructions);
-        $today = gmdate('Y-m-d');
-        $meta->set('source', 'manual');
-        $meta->set('added', $today);
-        $meta->set('updated', $today);
-        $target = $this->library->dataDir . '/' . $id->path();
-        if (!$this->library->save($tmp, $meta) || !@rename($tmp, $target)) {
-            return $this->refuse(500, "Cannot move the set to $target");
-        }
-        $this->log->line($id->id(), 'added by hand: ' . count($pdfs) . ' PDFs, ' . count($photos) . " photos — '$name'");
-        return ['ok' => true, 'error' => null, 'status' => 200, 'id' => $id->id()];
+        return ['instructions' => $instructions, 'image' => $image];
     }
 
     /** "pdf", "jpeg", "png", or the reason the file is refused. @param array{path: string, name: string} $file */

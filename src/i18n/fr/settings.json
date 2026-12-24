@@ -62,5 +62,8 @@
   "settings.section.recheck": "Rechercher à nouveau les instructions",
   "settings.recheck.enabled": "Redemander aux sources les sets sans instructions",
   "settings.recheck.daily_for_days": "Chaque jour pendant les premiers (jours)",
-  "settings.recheck.weekly_for_days": "Puis chaque semaine jusqu’à (jours), ensuite chaque mois"
+  "settings.recheck.weekly_for_days": "Puis chaque semaine jusqu’à (jours), ensuite chaque mois",
+  "settings.sources.cobi_shop_url": "Adresse de la boutique COBI",
+  "settings.sources.cobi_manuals": "Instructions COBI",
+  "settings.sources.cobi_manuals.help": "Désactivé : COBI ne propose plus d’instructions en ligne depuis décembre 2026. Les noms et images des sets COBI viennent toujours de la boutique. Studstash vérifie une fois par mois si elles sont de retour et l’indique sur la page d’état."
 }

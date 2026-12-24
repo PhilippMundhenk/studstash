@@ -12,6 +12,7 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use Studstash\ArchiveOrgSource;
 use Studstash\BrickInstructionsSource;
+use Studstash\CobiShop;
 use Studstash\CobiSource;
 use Studstash\Config;
 use Studstash\HttpClient;
@@ -42,8 +43,17 @@ $sources = [
     'lego.com' => new LegoSource($http, $defaults['lego']['base_url'], $defaults['lego']['locale']),
     'archive.org' => new ArchiveOrgSource($http, $defaults['sources']['archive_org_base_url']),
     'brickinstructions.com' => new BrickInstructionsSource($http, $defaults['sources']['brickinstructions_base_url']),
-    // the manuals list goes into a temporary folder: the check keeps nothing (#62)
-    'cobi.eu' => new CobiSource($http, sys_get_temp_dir() . '/studstash-source-check-' . getmypid(), $defaults['sources']['cobi_base_url'], $defaults['sources']['cobi_manuals_base_url']),
+    // the lists go into a temporary folder: the check keeps nothing (#62). Manuals are asked for too, so
+    // the references marked "unavailable" notice when COBI offers them again (#207)
+    'cobi.eu' => new CobiSource(
+        $http,
+        $tmp = sys_get_temp_dir() . '/studstash-source-check-' . getmypid(),
+        $defaults['sources']['cobi_base_url'],
+        $defaults['sources']['cobi_manuals_base_url'],
+        null,
+        new CobiShop($http, $tmp, $defaults['sources']['cobi_shop_url']),
+        true,
+    ),
 ];
 $results = (new SourceCheck($sources, $http))->run($references);
 echo SourceCheck::report($results);

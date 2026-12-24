@@ -10,6 +10,14 @@ namespace Studstash\SourceSim;
  * the simulator, relative, and one on another host that must be ignored), and each manual's PDF and
  * cover below /instructions/<theme>/<manual>/files/assets/. Set 9001 has two versions, 9002 a second
  * edition (9002-s2), 9003's PDF is missing (404). /broken/manuals-catalog answers 500.
+ *
+ * COBI's shop on cobi.com (#207), in the shape of the real one: /sitemap.xml lists the product and
+ * page sitemaps (and a French copy that must be ignored); /sitemap_products_1.xml has the sets of
+ * SHOP with a picture below /cdn/shop/files/ and a title "COBI <name>: Set #<number>", plus a gift
+ * card without a number and a set whose picture is on another host. /service is a 404 and the page
+ * sitemap has no manuals. Below /limited/ every shop path answers 429 with Retry-After: 120; below
+ * /back/ the shop has manuals again (/back/service links PDFs); below /pagesback/ the page sitemap
+ * lists a building instructions page; below /halfpages/ only the page sitemap answers 429.
  */
 final class CobiSim
 {
@@ -20,9 +28,16 @@ final class CobiSim
         'boats,3' => ['9004-cobi' => '9004 Sample Boat'],
     ];
 
-    /** @return array{0: int, 1: string, 2: string}|null null: not a COBI path */
+    /** number => name of the sets the simulated shop sells */
+    public const SHOP = ['9001' => 'Sample Tank', '9004' => 'Sample Boat', '9005' => 'Shop Only Truck', '9006-s2' => 'Sample Jet Gold'];
+
+    /** @return array{0: int, 1: string, 2: string, 3?: array<string, string>}|null null: not a COBI path */
     public function handle(string $path, string $base): ?array
     {
+        $shop = $this->shop($path, $base);
+        if ($shop !== null) {
+            return $shop;
+        }
         if ($path === '/broken/manuals-catalog') {
             return [500, 'text/plain', 'simulated failure'];
         }
@@ -57,6 +72,46 @@ final class CobiSim
                 : [200, 'image/jpeg', Simulator::picture("{$m[2]}.jpg", true)];
         }
         return null;
+    }
+
+    /** @return array{0: int, 1: string, 2: string, 3?: array<string, string>}|null */
+    private function shop(string $path, string $base): ?array
+    {
+        if (!preg_match('#^(/limited|/back|/pagesback|/halfpages)?(/sitemap\.xml|/sitemap_products_1\.xml|/sitemap_pages_1\.xml|/service|/cdn/shop/files/[\w.-]+\.png)$#', $path, $m)) {
+            return null;
+        }
+        [, $prefix, $rest] = $m;
+        $xml = 'application/xml; charset=utf-8';
+        $root = $base . $prefix;
+        return match (true) {
+            $prefix === '/limited', $prefix === '/halfpages' && $rest === '/sitemap_pages_1.xml' => [429, 'text/plain', 'local_rate_limited', ['Retry-After' => '120']],
+            $rest === '/sitemap.xml' => [200, $xml, '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                . "<sitemap><loc>$root/sitemap_products_1.xml?from=1&amp;to=9</loc></sitemap>"
+                . "<sitemap><loc>$root/sitemap_pages_1.xml?from=1&amp;to=9</loc></sitemap>"
+                . "<sitemap><loc>$root/fr-fr/sitemap_products_1.xml?from=1&amp;to=9</loc></sitemap></sitemapindex>"],
+            $rest === '/sitemap_products_1.xml' => [200, $xml, $this->products($root)],
+            $rest === '/sitemap_pages_1.xml' => [200, $xml, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                . "<url><loc>$root/pages/contact</loc></url><url><loc>$root/pages/faq</loc></url>"
+                . ($prefix === '/pagesback' ? "<url><loc>$root/pages/building-instructions</loc></url>" : '') . '</urlset>'],
+            $rest === '/service' => $prefix === '/back'
+                ? [200, 'text/html; charset=utf-8', "<html><body><a href=\"$root/files/9001-manual.pdf\">9001</a></body></html>"]
+                : [404, 'text/html', '<html><body>Page not found. Free shipping, clear instructions in every box.</body></html>'],
+            default => [200, 'image/png', Simulator::picture(basename($rest), false)],
+        };
+    }
+
+    private function products(string $root): string
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+            . "<url><loc>$root/</loc></url>";
+        foreach (self::SHOP as $number => $name) {
+            $handle = 'cobi-' . strtolower((string) preg_replace('/[^A-Za-z0-9]+/', '-', $name)) . '-set-' . $number;
+            $xml .= "<url><loc>$root/products/$handle</loc><image:image><image:loc>$root/cdn/shop/files/$number-box-front.png?v=17</image:loc>"
+                . '<image:title>COBI ' . htmlspecialchars($name, ENT_XML1) . " : Set #$number</image:title></image:image></url>";
+        }
+        return $xml . "<url><loc>$root/products/gift-card</loc><image:image><image:loc>$root/cdn/shop/files/card.png</image:loc><image:title>Gift card</image:title></image:image></url>"
+            . "<url><loc>$root/products/cobi-elsewhere-set-9007</loc><image:image><image:loc>https://elsewhere.example/9007.png</image:loc><image:title>COBI Elsewhere</image:title></image:image></url>"
+            . '</urlset>';
     }
 
     private function exists(string $theme, string $folder): bool

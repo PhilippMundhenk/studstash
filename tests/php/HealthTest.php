@@ -339,6 +339,20 @@ final class HealthTest extends TestCase
         $this->assertStringContainsString('repair lego/10002: 1 broken files removed', (string) file_get_contents("{$this->dir}/studstash.log"));
     }
 
+    public function testTheStatusPageSaysWhenCobiManualsMayBeBack(): void
+    {
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log", 'STUDSTASH_QUEUE_AUTOSTART' => '0']);
+        $render = fn (Config $c): string => HealthPage::render(Health::fromConfig($c, new Log($c->logFile())), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($c), fn (): bool => true);
+        $this->assertStringNotContainsString('health-cobi-manuals', $render($config), 'nothing found yet');
+        $this->file('cobi-manuals-probe.txt', "checked: 2027-01-03T05:37:00Z\nnext: 2027-02-02T05:37:00Z\nfound: yes\nwhere: https://cobi.com/service\n");
+        $html = $render($config);
+        $this->assertStringContainsString('<p class="health-warning" id="health-cobi-manuals" role="status">COBI manuals may be back online: https://cobi.com/service (found 2027-01-03 05:37).', $html);
+        $this->assertTrue($this->api()->handle('GET', 'status', [], [], [], self::ADMIN)->data()['cobi_manuals']['found']);
+        $on = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log", 'STUDSTASH_SOURCES_COBI_MANUALS' => '1']);
+        $this->assertStringNotContainsString('health-cobi-manuals', $render($on), 'switched on already');
+        $this->assertNull(Health::cobiProbe($on, new Log($on->logFile())));
+    }
+
     public function testPage(): void
     {
         $this->file('sets/lego/10004/set.txt', "name: <b>Retired</b>\n");

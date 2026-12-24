@@ -62,5 +62,8 @@
   "settings.section.recheck": "Erneut nach Anleitungen suchen",
   "settings.recheck.enabled": "Quellen für Sets ohne Anleitung erneut fragen",
   "settings.recheck.daily_for_days": "Täglich während der ersten (Tage)",
-  "settings.recheck.weekly_for_days": "Dann wöchentlich bis (Tage), danach monatlich"
+  "settings.recheck.weekly_for_days": "Dann wöchentlich bis (Tage), danach monatlich",
+  "settings.sources.cobi_shop_url": "Adresse des COBI-Shops",
+  "settings.sources.cobi_manuals": "COBI-Anleitungen",
+  "settings.sources.cobi_manuals.help": "Aus: COBI bietet seit Dezember 2026 keine Anleitungen online an. Namen und Bilder von COBI-Sets kommen weiter aus dem Shop. Studstash schaut einmal im Monat, ob die Anleitungen zurück sind, und zeigt es auf der Statusseite."
 }

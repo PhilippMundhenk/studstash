@@ -21,7 +21,7 @@ fi
 
 {
   printf '## Source check\n\n| | Source | Set | Reference | Problems |\n|---|---|---|---|---|\n'
-  jq -r '.results[] | "| \(if .ok then "ok" else "**FAIL**" end) | \(.source) | `\(.set)` | \(.label | gsub("\\|"; "/")) | \(.problems | join("; ") | gsub("\\|"; "/")) |"' "$results"
+  jq -r '.results[] | "| \(if .ok then "ok" else "**FAIL**" end) | \(.source) | `\(.set)` | \(.label | gsub("\\|"; "/")) | \((.problems | join("; ")) + (if .note then " " + .note else "" end) | gsub("\\|"; "/")) |"' "$results"
 } >> "$summary"
 
 # the open issue of a source under the new or the old title (exact match, oldest first)

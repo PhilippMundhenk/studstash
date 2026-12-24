@@ -57,7 +57,7 @@ final class Api
         $updater = CatalogUpdater::fromConfig($config, $log);
         $queue = new Queue($config->dataDir, $log);
         $recheck = $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null;
-        $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue, (int) $config->get('sources', 'warn_days'), $recheck);
+        $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue, (int) $config->get('sources', 'warn_days'), $recheck, Health::cobiProbe($config, $log));
         $wake = $config->get('queue', 'autostart') === true ? fn (): bool => Queue::spawnWorker($config->dataDir) : null;
         return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck);
     }

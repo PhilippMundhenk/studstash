@@ -52,13 +52,15 @@ final class SourceChain implements Source
                 $config->baseUrl('sources', 'brickinstructions_base_url'),
                 $config->httpDelayMs(),
             ),
-            // only COBI sets (#62)
+            // only COBI sets (#62); names and pictures from the shop, manuals only when switched on (#207)
             'cobi.eu' => fn (): Source => new CobiSource(
                 $http,
                 $config->dataDir,
                 $config->baseUrl('sources', 'cobi_base_url'),
                 $config->baseUrl('sources', 'cobi_manuals_base_url'),
                 $log,
+                new CobiShop($http, $config->dataDir, $config->baseUrl('sources', 'cobi_shop_url'), $log),
+                (bool) $config->get('sources', 'cobi_manuals'),
             ),
         ];
         $sources = [];
@@ -90,11 +92,11 @@ final class SourceChain implements Source
             } catch (SourceException $e) {
                 $tried[] = $source->name() . ': ' . $e->getMessage();
                 $this->log?->line($id->id(), 'ERROR: ' . end($tried));
-                $this->stats?->record($source->name(), $id->id(), 'fail');
+                $this->count($source, $id, 'fail');
                 continue;
             }
             $name ??= $found->name;
-            $this->stats?->record($source->name(), $id->id(), $found->hasInstructions() ? 'ok' : 'none');
+            $this->count($source, $id, $found->hasInstructions() ? 'ok' : 'none');
             if ($found->hasInstructions()) {
                 return $this->winner($found, $name, $partial, $tried);
             }
@@ -106,6 +108,19 @@ final class SourceChain implements Source
             throw new SourceException('no source knows this set (' . implode('; ', $tried) . ')');
         }
         return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried, $partial->fileNames);
+    }
+
+    /**
+     * Counts a lookup for the status page's warning (#211): only by a source that serves the set's
+     * brand (lego.com refusing a COBI set is no failure of lego.com), and not while COBI's manuals are
+     * switched off, because then no COBI lookup can bring instructions (#207).
+     */
+    private function count(Source $source, SetId $id, string $result): void
+    {
+        $serves = in_array($source->name(), Recheck::SOURCES[$id->brand] ?? [], true);
+        if ($serves && (!($source instanceof CobiSource) || $source->manualsOn())) {
+            $this->stats?->record($source->name(), $id->id(), $result);
+        }
     }
 
     /** @param list<string> $tried */

@@ -44,5 +44,6 @@
   "health.log_empty": "Das Log ist leer.",
   "health.disk_label": "Speicherplatz",
   "health.source_failing": "%s hat für keines der %d Sets, die in den letzten %d Tagen gesucht wurden, Anleitungen gefunden. Die Seite hat sich vielleicht geändert; eventuell braucht es ein Update von Studstash.",
-  "health.source_last_ok": "Zuletzt wurden dort am %s Anleitungen gefunden."
+  "health.source_last_ok": "Zuletzt wurden dort am %s Anleitungen gefunden.",
+  "health.cobi_manuals_back": "COBI-Anleitungen sind vielleicht wieder online: %s (gefunden %s). Lies docs/SOURCES.md erneut und schalte dann „COBI-Anleitungen“ in den Einstellungen ein, wenn die Bedingungen es erlauben. Nichts wurde eingeschaltet."
 }

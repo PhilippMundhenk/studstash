@@ -280,6 +280,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- COBI sets work with COBI's new shop on cobi.com (#207): names and box pictures come from the shop's product
+  sitemap (at most once a day, one request at a time, `Retry-After` honoured after a 429, cached). COBI offers no
+  manuals online since December 2026, so their download is switched off (`sources.cobi_manuals`, default false); a
+  COBI set without instructions says so and points to *Add by hand*, which now adds PDFs or booklet photos to a set
+  whose instructions no source has. A monthly light probe (app and workflow) watches for the manuals to come back,
+  shows it on the status page and opens the issue "COBI manuals may be back"; nothing switches on by itself. The
+  weekly source check marks the COBI manuals references "expected unavailable" and checks one COBI set's name and
+  picture.
+
 - lego.com instructions are found again (#211): the building-instructions page now embeds the set as JSON with the
   PDFs on LEGO's instruction CDN (`assets.prod.dbix.i.lego.com`, covers and set pictures on
   `imageresizer.prod.dbix.i.lego.com`). Booklets keep the page's order (`sequence`), extra booklets of additional

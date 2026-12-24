@@ -8,6 +8,8 @@ name: Source check
 on:
   schedule:
     - cron: '23 4 * * 1'
+    # COBI's manuals (#207): one light look a month whether they are back
+    - cron: '37 5 3 * *'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,7 @@ permissions:
 jobs:
   check:
     name: Reference sets against the real sources
+    if: github.event.schedule != '37 5 3 * *'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,3 +45,21 @@ jobs:
             source-check-results.json
             source-check.log
           if-no-files-found: ignore
+
+  cobi-manuals:
+    name: "Are COBI's manuals back? (monthly, #207)"
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '37 5 3 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Probe (a few requests, one at a time)
+        run: |
+          mkdir -p probe-data
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work -e STUDSTASH_LOG_FILE=/work/probe.log php:8.2-cli \
+            php bin/cobi-probe.php --force --json cobi-probe.json probe-data
+          cat probe.log || true
+      - name: Open or update "COBI manuals may be back"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/cobi-probe-report.sh cobi-probe.json

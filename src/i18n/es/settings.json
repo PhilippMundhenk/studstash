@@ -62,5 +62,8 @@
   "settings.section.recheck": "Volver a buscar instrucciones",
   "settings.recheck.enabled": "Volver a preguntar a las fuentes por sets sin instrucciones",
   "settings.recheck.daily_for_days": "Cada día durante los primeros (días)",
-  "settings.recheck.weekly_for_days": "Luego cada semana hasta (días), después cada mes"
+  "settings.recheck.weekly_for_days": "Luego cada semana hasta (días), después cada mes",
+  "settings.sources.cobi_shop_url": "Dirección de la tienda de COBI",
+  "settings.sources.cobi_manuals": "Instrucciones de COBI",
+  "settings.sources.cobi_manuals.help": "Desactivado: COBI no ofrece instrucciones en línea desde diciembre de 2026. Los nombres y las imágenes de los sets de COBI siguen viniendo de la tienda. Studstash comprueba una vez al mes si han vuelto y lo indica en la página de estado."
 }

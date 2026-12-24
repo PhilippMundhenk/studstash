@@ -44,6 +44,9 @@
             <?php if (($set['new_instructions'] ?? null) !== null): /* #212 */ ?>
             <p id="set-new-instructions" class="set-new-instructions"><?= $t('setpage.new_instructions', [\Studstash\Page::when($set['new_instructions'])]) ?></p>
             <?php endif; ?>
+            <?php if (!empty($noCobiManuals)): /* #207 */ ?>
+            <p id="set-no-cobi-manuals" class="set-note"><?= $t('setpage.no_cobi_manuals', [$set['number']]) ?></p>
+            <?php endif; ?>
             <p class="set-facts">#<?= $e($set['number']) ?><?php foreach (['year', 'theme', 'pieces'] as $key): if (($meta?->get($key) ?? '') !== ''): ?> · <?= $t("setpage.$key", [(string) $meta->get($key)]) ?><?php endif; endforeach; ?></p>
             <?php if ($advanced): /* changing the copies is an advanced-mode change (#14) */ ?>
             <form id="quantity-form" class="set-quantity" data-id="<?= $e($set['id']) ?>">

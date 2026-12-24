@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Studstash\Tests;
 
+use Studstash\CobiShop;
 use Studstash\CobiSource;
 use Studstash\HttpClient;
 use Studstash\Log;
@@ -14,9 +15,61 @@ use Studstash\SourceSim\Simulator;
 
 final class CobiSourceTest extends TestCase
 {
+    /** The manuals as they were before December 2026 (switched on, no shop). */
     private function source(string $catalog = ''): CobiSource
     {
-        return new CobiSource(new HttpClient(5, 0), $this->dir, SimServer::url() . $catalog, SimServer::url(), new Log("{$this->dir}/test.log"));
+        return new CobiSource(new HttpClient(5, 0), $this->dir, SimServer::url() . $catalog, SimServer::url(), new Log("{$this->dir}/test.log"), null, true);
+    }
+
+    /** As configured since #207: the shop for names and pictures, manuals as asked for. */
+    private function withShop(bool $manuals = false, string $catalog = ''): CobiSource
+    {
+        $http = new HttpClient(5, 0);
+        $log = new Log("{$this->dir}/test.log");
+        return new CobiSource($http, $this->dir, SimServer::url() . $catalog, SimServer::url(), $log, new CobiShop($http, $this->dir, SimServer::url(), $log), $manuals);
+    }
+
+    public function testWhileManualsAreOffNamesAndPicturesComeFromTheShop(): void
+    {
+        $sim = SimServer::url();
+        $source = $this->withShop();
+        $this->assertFalse($source->manualsOn());
+        $found = $source->lookup(self::id('cobi/9001'));
+        $this->assertSame(['Sample Tank', "$sim/products/cobi-sample-tank-set-9001"], [$found->name, $found->pageUrl]);
+        $this->assertSame(["$sim/cdn/shop/files/9001-box-front.png?v=17"], $found->assets);
+        $this->assertSame($found->assets, $found->pictures);
+        $this->assertFalse($found->hasInstructions());
+        $this->assertFileDoesNotExist("{$this->dir}/cache/cobi-manuals.tsv", 'the manuals are not asked for');
+        $this->assertSame([], $source->lookup(self::id('cobi/9007'))->pictures, 'a picture elsewhere is not taken');
+        try {
+            $source->lookup(self::id('cobi/9003'));
+            $this->fail('not in the shop');
+        } catch (SourceException $e) {
+            $this->assertSame("COBI manuals are switched off, and cobi.com's shop has no set 9003", $e->getMessage());
+        }
+    }
+
+    public function testManualsOnWithTheShopsPicture(): void
+    {
+        $sim = SimServer::url();
+        $source = $this->withShop(true);
+        $this->assertTrue($source->manualsOn());
+        $found = $source->lookup(self::id('cobi/9001'));
+        $this->assertSame('Sample Tank', $found->name);
+        $this->assertCount(3, $found->assets, 'two manuals and the shop\'s picture instead of the cover');
+        $this->assertSame(["$sim/cdn/shop/files/9001-box-front.png?v=17"], $found->pictures);
+        $this->assertSame('Shop Only Truck', $source->lookup(self::id('cobi/9005'))->name, 'no manual: the shop still knows it');
+        $this->assertSame("$sim/instructions/planes/9002-cobi/files/assets/cover300.jpg", $source->lookup(self::id('cobi/9002'))->pictures[0], 'not in the shop: the cover');
+        // the old catalog is gone: the shop answers
+        $gone = $this->withShop(true, '/broken');
+        unlink("{$this->dir}/cache/cobi-manuals.tsv");
+        $this->assertSame([], array_filter($gone->lookup(self::id('cobi/9004'))->assets, fn (string $u): bool => str_ends_with($u, '.pdf')));
+        try {
+            $gone->lookup(self::id('cobi/1234'));
+            $this->fail('nowhere');
+        } catch (SourceException $e) {
+            $this->assertSame("cannot read COBI's manuals catalog at $sim/broken/manuals-catalog, and cobi.com's shop has no set 1234", $e->getMessage());
+        }
     }
 
     private static function id(string $raw): SetId
@@ -108,5 +161,14 @@ final class CobiSourceTest extends TestCase
         $this->assertSame(404, $get('/instructions/tanks/9999-cobi/files/assets/cover300.jpg')[0]);
         $this->assertSame(500, $get('/broken/manuals-catalog')[0]);
         $this->assertNull((new CobiSim())->handle('/other', 'http://sim'));
+        // the shop (#207)
+        $this->assertStringContainsString('<loc>http://sim/sitemap_products_1.xml?from=1&amp;to=9</loc>', $get('/sitemap.xml')[2]);
+        $this->assertCount(5, CobiShop::parseProducts($get('/sitemap_products_1.xml')[2], 'http://sim'));
+        $this->assertSame([200, 'image/png'], array_slice($get('/cdn/shop/files/9001-box-front.png'), 0, 2));
+        $this->assertSame([429, ['Retry-After' => '120']], [$get('/limited/sitemap.xml')[0], $get('/limited/sitemap.xml')[3]]);
+        $this->assertSame(404, $get('/service')[0]);
+        $this->assertStringContainsString('9001-manual.pdf', $get('/back/service')[2]);
+        $this->assertStringNotContainsString('/pages/building-instructions', $get('/sitemap_pages_1.xml')[2]);
+        $this->assertStringContainsString('http://sim/pagesback/pages/building-instructions', $get('/pagesback/sitemap_pages_1.xml')[2]);
     }
 }

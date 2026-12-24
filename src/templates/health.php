@@ -40,6 +40,9 @@
         return $out;
     };
 ?>
+<?php if (($report['cobi_manuals']['found'] ?? false) === true): /* #207: never switched on by itself */ ?>
+    <p class="health-warning" id="health-cobi-manuals" role="status"><?= $t('health.cobi_manuals_back', [$report['cobi_manuals']['where'], \Studstash\Page::when((string) $report['cobi_manuals']['checked'])]) ?></p>
+<?php endif; ?>
 <?php foreach ($report['source_warnings'] as $warning): /* #211: a source that stopped working */ ?>
     <p class="health-warning" role="alert" data-source="<?= $e($warning['source']) ?>"><?= $t('health.source_failing', [$warning['source'], $warning['sets'], $warning['days']]) ?>
         <?= $warning['last_ok'] !== null ? $t('health.source_last_ok', [$warning['last_ok']]) : '' ?></p>

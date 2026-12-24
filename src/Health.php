@@ -32,6 +32,8 @@ final class Health
         private readonly int $warnDays = 7,
         /** the sets without instructions that are checked again (#212); null: switched off */
         private readonly ?Recheck $recheck = null,
+        /** whether COBI's manuals are back (#207); null while they are switched on or COBI is off */
+        private readonly ?CobiManualsProbe $cobiProbe = null,
     ) {
     }
 
@@ -46,7 +48,14 @@ final class Health
             new Queue($config->dataDir, $log),
             (int) $config->get('sources', 'warn_days'),
             $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null,
+            self::cobiProbe($config, $log),
         );
+    }
+
+    /** The COBI manuals probe while COBI is on and its manuals are off (#207), else null. */
+    public static function cobiProbe(Config $config, Log $log): ?CobiManualsProbe
+    {
+        return $config->get('sources', 'cobi') === true && $config->get('sources', 'cobi_manuals') !== true ? CobiManualsProbe::fromConfig($config, $log) : null;
     }
 
     /**
@@ -110,6 +119,8 @@ final class Health
             'source_warnings' => SourceStats::forDataDir($dir)->failing($this->warnDays),
             // the sets without instructions with their last and next check (#212); null when switched off
             'recheck' => $this->recheck?->list(),
+            // the last look whether COBI's manuals are back (#207); null when not watched
+            'cobi_manuals' => $this->cobiProbe?->state(),
             'log' => $this->logLines(25),
             'problems' => $slow['problems'] ?? null,
         ];

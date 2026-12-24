@@ -35,6 +35,7 @@ One data folder, `STUDSTASH_DATA_DIR` (falls back to `DOWNLOADS_DIR`, default `/
   source-lookups.tsv            every lookup of a source (#211): time, source, set, ok|none|fail; 90 days
   recheck.tsv                   sets without instructions that are asked for again (#212): id, since, last, next, checks
   recheck.txt                   key: value, the one-time migration of #212 and the last recovery handled per source
+  cobi-manuals-probe.txt        key: value, the last monthly look whether COBI's manuals are back (#207)
   config.json                   configuration, every key with its value
   sets/<brand>/<number>/        one folder per set
     set.txt                     metadata (key: value)
