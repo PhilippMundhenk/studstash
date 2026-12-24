@@ -40,5 +40,6 @@
   "card.incomplete": "Incomplet : %d manquants",
   "card.more_booklets": "%d livrets de plus",
   "sets.title": "Sets",
-  "sets.intro": "Tous les sets de la maison avec leurs notices. Cherchez, filtrez par étiquette, ouvrez un set ou ses livrets."
+  "sets.intro": "Tous les sets de la maison avec leurs notices. Cherchez, filtrez par étiquette, ouvrez un set ou ses livrets.",
+  "card.new_instructions": "Nouvelles instructions"
 }

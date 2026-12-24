@@ -79,3 +79,6 @@
 /* Missing and lost parts (#26) */
 .set-incomplete { margin: 0 0 4px; }
 .set-incomplete a { color: var(--bad); font-weight: 600; }
+
+/* #212: instructions that came later */
+.set-new-instructions { color: var(--ok); font-weight: 600; margin: 4px 0; }

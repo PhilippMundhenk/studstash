@@ -115,6 +115,15 @@ final class LibraryTest extends TestCase
         $this->assertStringContainsString('also in sets/lego/31099', (string) file_get_contents("{$this->dir}/test.log"));
     }
 
+    public function testNewInstructionsShowForThirtyDays(): void
+    {
+        $now = (int) strtotime('2026-12-31 10:00:00 UTC');
+        $this->assertSame('2026-12-02', Library::recent('2026-12-02', $now));
+        $this->assertNull(Library::recent('2026-12-01', $now), 'thirty days and ten hours');
+        $this->assertNull(Library::recent('soon', $now));
+        $this->assertNull(Library::recent(null, $now));
+    }
+
     public function testListOfAMissingFolderIsEmpty(): void
     {
         $this->assertSame([], (new Library("{$this->dir}/missing"))->list());

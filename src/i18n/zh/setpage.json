@@ -14,5 +14,6 @@
   "setpage.version": "清单版本 %s（共 %s）。",
   "setpage.in_library": "在零件库中显示",
   "setpage.minifig": "人仔",
-  "setpage.spare": "备用"
+  "setpage.spare": "备用",
+  "setpage.new_instructions": "%s 收到了新说明书。"
 }

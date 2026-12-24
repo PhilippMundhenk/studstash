@@ -58,5 +58,9 @@
   "settings.section.omr": "官方套装的模型（LDraw）",
   "settings.omr.enabled": "链接到套装的 LDraw 模型",
   "settings.omr.enabled.help": "在套装页面上，一个按钮会打开该套装在 LDraw Official Model Repository 中的页面；你在那里下载模型并把它添加到套装。Studstash 自己从不从 LDraw.org 下载。",
-  "settings.sources.warn_days": "某来源连续多少天一无所获时在状态页警告（天，0 = 从不）"
+  "settings.sources.warn_days": "某来源连续多少天一无所获时在状态页警告（天，0 = 从不）",
+  "settings.section.recheck": "重新查找说明书",
+  "settings.recheck.enabled": "为没有说明书的套装再次查询来源",
+  "settings.recheck.daily_for_days": "前多少天每天检查（天）",
+  "settings.recheck.weekly_for_days": "之后每周检查直到（天），再之后每月一次"
 }

@@ -14,5 +14,6 @@
   "setpage.version": "इन्वेंटरी संस्करण %s, कुल %s में से।",
   "setpage.in_library": "पार्ट्स लाइब्रेरी में दिखाएँ",
   "setpage.minifig": "मिनीफ़िगर",
-  "setpage.spare": "अतिरिक्त"
+  "setpage.spare": "अतिरिक्त",
+  "setpage.new_instructions": "%s को नए निर्देश आए।"
 }

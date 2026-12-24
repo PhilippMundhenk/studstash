@@ -28,6 +28,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Sets without instructions are checked again automatically (#212): daily for 14 days after the first failed lookup,
+  then weekly until 90 days, then monthly (`recheck.*` in config.json), at most once a day per set through the download
+  queue; every set a source can serve is checked at once when the source works again. The status page lists *Sets
+  without instructions* with the last and next check and a *Check again now* button; instructions that come later show
+  in the log and as "New instructions" on the set. The first run after the update checks every LEGO set marked missing
+  since 2026-12-01 once (the lego.com page change of #211).
+
 - A red source check can no longer go unnoticed (#211): the weekly workflow keeps one issue "Source check failing:
   <source>" per source (assigned to the owner, deduplicated by title, also under the old title), writes the results into
   the job summary and closes the issue when the source is green again. The status page warns when every lookup of a

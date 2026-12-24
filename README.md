@@ -209,6 +209,14 @@ The sources of instructions (section `sources`, or `STUDSTASH_SOURCES_<KEY>` var
 | `cobi` | `true` | COBI's manuals for COBI sets |
 | `warn_days` | `7` | The status page warns when a source found no instructions for any set looked up in this many days (a changed site, #211); `0` = never |
 
+Sets without instructions are asked for again (section `recheck`, or `STUDSTASH_RECHECK_<KEY>` variables, #212):
+
+| Key | Default | Purpose |
+|---|---|---|
+| `enabled` | `true` | Check sets without instructions again through the download queue, at most once a day per set; the status page lists them with a *Check again now* button |
+| `daily_for_days` | `14` | Every day for this many days after the first failed lookup |
+| `weekly_for_days` | `90` | Then every week until this many days, then every month |
+
 The local catalog is configured in `config.json` in the data folder (section `catalog`, or
 `STUDSTASH_CATALOG_<KEY>` variables):
 
