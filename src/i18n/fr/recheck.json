@@ -1,0 +1,10 @@
+{
+  "recheck.title": "Sets sans instructions",
+  "recheck.hint": "Studstash redemande ces sets aux sources : chaque jour au début, puis chaque semaine, puis chaque mois. Les instructions arrivent souvent des semaines après la sortie d’un set.",
+  "recheck.none": "Chaque set a ses instructions, ou aucun n’a encore été vérifié.",
+  "recheck.off": "La nouvelle vérification est désactivée (recheck.enabled dans config.json).",
+  "recheck.dates": "dernière vérification %s, prochaine %s",
+  "recheck.now": "Vérifier maintenant",
+  "recheck.queued": "Ajouté aux téléchargements ; la vérification se fait en arrière-plan.",
+  "recheck.failed": "Nouvelle vérification impossible : %s"
+}

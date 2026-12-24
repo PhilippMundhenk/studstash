@@ -53,6 +53,9 @@
         <?php if ($set['sold']): ?>
             <span class="sold-badge"><?= $t('card.sold_badge') ?></span>
         <?php endif; ?>
+        <?php if (($set['new_instructions'] ?? null) !== null): /* #212: instructions came later */ ?>
+            <span class="new-instructions-badge"><?= $t('card.new_instructions') ?></span>
+        <?php endif; ?>
         </div>
     </div>
     <div class="card-body">

@@ -58,5 +58,9 @@
   "settings.section.omr": "Modèles de sets officiels (LDraw)",
   "settings.omr.enabled": "Lien vers le modèle LDraw d’un set",
   "settings.omr.enabled.help": "Sur la page du set, un bouton ouvre la page du set dans le LDraw Official Model Repository ; vous y téléchargez le modèle et l’ajoutez au set. Studstash ne télécharge jamais rien lui-même depuis LDraw.org.",
-  "settings.sources.warn_days": "Avertir sur la page d’état quand une source n’a rien trouvé pendant (jours, 0 = jamais)"
+  "settings.sources.warn_days": "Avertir sur la page d’état quand une source n’a rien trouvé pendant (jours, 0 = jamais)",
+  "settings.section.recheck": "Rechercher à nouveau les instructions",
+  "settings.recheck.enabled": "Redemander aux sources les sets sans instructions",
+  "settings.recheck.daily_for_days": "Chaque jour pendant les premiers (jours)",
+  "settings.recheck.weekly_for_days": "Puis chaque semaine jusqu’à (jours), ensuite chaque mois"
 }

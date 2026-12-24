@@ -32,6 +32,9 @@ final class Config
         ],
         'uploads' => ['max_mb' => 100],
         'backfill' => ['enabled' => true, 'delay_ms' => 2000, 'retry_days' => 30],
+        // sets without instructions are asked for again (#212): daily for daily_for_days after the first failed
+        // lookup, weekly until weekly_for_days, then monthly; at most once a day per set, through the queue
+        'recheck' => ['enabled' => true, 'daily_for_days' => 14, 'weekly_for_days' => 90],
         // download queue (#32): autostart off means no worker is started by the app (bin/queue.php runs it)
         'queue' => ['autostart' => true],
         // optional admin PIN for advanced mode (#14); empty: no PIN

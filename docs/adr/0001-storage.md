@@ -33,6 +33,8 @@ One data folder, `STUDSTASH_DATA_DIR` (falls back to `DOWNLOADS_DIR`, default `/
   studstash.txt                 storage format version: "format: 1"
   backfill.tsv                  what the backfill checked (#49): id, status, date, attempts, note
   source-lookups.tsv            every lookup of a source (#211): time, source, set, ok|none|fail; 90 days
+  recheck.tsv                   sets without instructions that are asked for again (#212): id, since, last, next, checks
+  recheck.txt                   key: value, the one-time migration of #212 and the last recovery handled per source
   config.json                   configuration, every key with its value
   sets/<brand>/<number>/        one folder per set
     set.txt                     metadata (key: value)
@@ -116,7 +118,8 @@ migrated_from: data.json
 - `source` records where the instructions came from (#15): `lego.com`, `archive.org`,
   `brickinstructions.com`, or `manual` for sets added by hand; `source_url` is the page. A set that
   no source has instructions for gets `instructions_missing: <date of the check>` instead of
-  failing, and keeps its name and pictures. Page scans (`scan-001.jpg`, ...) are made into
+  failing, and keeps its name and pictures. When instructions come later for such a set (#212),
+  `instructions_arrived: <date>` replaces it; the set shows "New instructions" for 30 days. Page scans (`scan-001.jpg`, ...) are made into
   `scans.pdf` with the first page as `scans.jpg`, and `scan_pages` counts them.
 - Brands without an online catalog (most non-LEGO brands, #21) are added by hand: the add dialog
   creates the folder and `set.txt` and stores uploaded PDFs or photos of a paper booklet as

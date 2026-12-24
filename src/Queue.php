@@ -9,7 +9,7 @@ namespace Studstash;
  * restart of the container loses nothing and every job can be read with grep:
  *
  *     set: lego/10001
- *     origin: add            (add, backfill, import, wishlist, repair)
+ *     origin: add            (add, backfill, import, wishlist, repair, recheck)
  *     source:                (one source of the chain, empty: all of them)
  *     quantity: 1            (copies to record when the set arrives, from an import)
  *     state: queued          (queued, running, done, failed)
@@ -32,7 +32,7 @@ final class Queue
     public const KEEP_DONE = 3600;
     public const KEEP_FAILED = 7 * 86400;
 
-    public const ORIGINS = ['add', 'backfill', 'import', 'wishlist', 'repair'];
+    public const ORIGINS = ['add', 'backfill', 'import', 'wishlist', 'repair', 'recheck'];
     private const STATES = ['queued', 'running', 'done', 'failed'];
 
     public function __construct(public readonly string $dataDir, private readonly ?Log $log = null)

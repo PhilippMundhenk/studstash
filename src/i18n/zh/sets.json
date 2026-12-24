@@ -40,5 +40,6 @@
   "card.incomplete": "不完整：缺 %d 个",
   "card.more_booklets": "另外 %d 本说明书",
   "sets.title": "套装",
-  "sets.intro": "家里的所有套装及其搭建说明书。搜索、按标签筛选、打开套装或说明书。"
+  "sets.intro": "家里的所有套装及其搭建说明书。搜索、按标签筛选、打开套装或说明书。",
+  "card.new_instructions": "新说明书"
 }

@@ -54,6 +54,29 @@ COBI sets have a source (`cobi.eu`, below); add them with the number `cobi/<numb
 `cobi/2149`). **Lumibricks** has none, see "Not used, and why". Brickset theme pages can be a
 link-out later.
 
+## Checking sets without instructions again (#212)
+
+New sets often get their PDFs on lego.com weeks after release, and a source that was broken for a
+while (#211) leaves sets without instructions. `bin/recheck.php` (run by `start.sh` at start and every
+hour) queues such sets in the download queue, so they are looked up one at a time with the pauses of
+`http.delay_ms`, by the same sources the set already uses:
+
+- **Back-off per set**, counted from the first failed lookup: every day for `recheck.daily_for_days`
+  (14), then every week until `recheck.weekly_for_days` (90), then every month; never more than once a
+  day. At most 50 scheduled checks are queued per run; the rest follow in the next hour.
+- **When a source works again**, every set without instructions that it can serve is checked at once:
+  a lookup that found instructions after at least two different sets found none since the last success
+  (counted in `<data>/source-lookups.tsv`, #211), or a recorded source check (`source-check.txt`) where
+  every reference of the source is green.
+- **Migration:** the first run after the update checks every LEGO set marked `instructions_missing`
+  since 2026-12-01 once, because the lego.com page change broke lookups from about then.
+- Sets marked by hand as having no instructions online (#132) and brands without an online source are
+  skipped. The status page lists the sets with their last and next check and a *Check again now*
+  button (advanced mode; `POST api.php?action=recheck`, refused in simple mode). When instructions
+  arrive, the log says `new instructions arrived from <source>` and the set shows "New instructions".
+- `recheck.enabled` (default true) switches it off. State: `<data>/recheck.tsv` (id, since, last,
+  next, checks) and `<data>/recheck.txt`.
+
 ## Backfill for existing sets (#49)
 
 `bin/backfill.php` (started in the background by `start.sh`, and by `POST api.php?action=backfill`)
@@ -65,7 +88,7 @@ brings the sets that existed before a feature up to date, one set at a time with
   the name while it is still the placeholder `Set <number>`;
 - a set without instructions or without a picture asks the source chain again;
 - "no instructions found" is remembered (`instructions_missing`, status `missing`) and asked again
-  only after `backfill.retry_days` (30); a failing set is tried three times, then remembered the same way;
+  only after `backfill.retry_days` (30; the recheck above asks much sooner); a failing set is tried three times, then remembered the same way;
 - numbers the catalog knows under several variants are listed by `GET action=backfill` (`ambiguous`)
   for the person to decide (#16); they are never changed.
 

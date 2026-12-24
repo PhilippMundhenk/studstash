@@ -14,5 +14,6 @@
   "setpage.version": "Inventarversion %s von %s.",
   "setpage.in_library": "In der Teilebibliothek zeigen",
   "setpage.minifig": "Minifigur",
-  "setpage.spare": "Ersatz"
+  "setpage.spare": "Ersatz",
+  "setpage.new_instructions": "Neue Anleitung am %s eingetroffen."
 }

@@ -40,5 +40,6 @@
   "card.incomplete": "Incompleto: faltan %d",
   "card.more_booklets": "%d cuadernillos más",
   "sets.title": "Sets",
-  "sets.intro": "Todos los sets de la casa con sus instrucciones. Busca, filtra por etiqueta, abre un set o sus cuadernillos."
+  "sets.intro": "Todos los sets de la casa con sus instrucciones. Busca, filtra por etiqueta, abre un set o sus cuadernillos.",
+  "card.new_instructions": "Instrucciones nuevas"
 }
