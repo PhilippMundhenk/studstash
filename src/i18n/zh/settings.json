@@ -57,5 +57,6 @@
   "settings.integrations.studbench_token.help": "Studbench 在此保存 MOC 时发送的密码。不会再次显示;请在 Studbench 中填入相同的内容。",
   "settings.section.omr": "官方套装的模型（LDraw）",
   "settings.omr.enabled": "链接到套装的 LDraw 模型",
-  "settings.omr.enabled.help": "在套装页面上，一个按钮会打开该套装在 LDraw Official Model Repository 中的页面；你在那里下载模型并把它添加到套装。Studstash 自己从不从 LDraw.org 下载。"
+  "settings.omr.enabled.help": "在套装页面上，一个按钮会打开该套装在 LDraw Official Model Repository 中的页面；你在那里下载模型并把它添加到套装。Studstash 自己从不从 LDraw.org 下载。",
+  "settings.sources.warn_days": "某来源连续多少天一无所获时在状态页警告（天，0 = 从不）"
 }

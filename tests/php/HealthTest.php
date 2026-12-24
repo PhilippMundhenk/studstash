@@ -13,6 +13,7 @@ use Studstash\Library;
 use Studstash\Log;
 use Studstash\Mode;
 use Studstash\SourceCheckLog;
+use Studstash\SourceStats;
 use Studstash\Version;
 
 final class HealthTest extends TestCase
@@ -204,6 +205,37 @@ final class HealthTest extends TestCase
         $this->assertNull($log->read());
         $this->file('source-check.txt', "checked: 2026-01-01T00:00:00Z\nbad line\nok\tlego.com\t1\n");
         $this->assertCount(1, $log->read()['results']);
+    }
+
+    public function testAWarningWhenEveryLookupOfASourceFailedLately(): void
+    {
+        $stats = SourceStats::forDataDir($this->dir);
+        $stats->record('lego.com', 'lego/90001', 'ok', time() - 20 * 86400);
+        $stats->record('lego.com', 'lego/90002', 'none', time() - 3600);
+        $stats->record('lego.com', 'lego/90003', 'fail', time() - 60);
+        $log = new Log("{$this->dir}/studstash.log");
+        $this->assertSame([], (new Health(new Library($this->dir, '/downloads', $log), $log, '1.2.3', warnDays: 0))->report(false)['source_warnings']);
+        $health = new Health(new Library($this->dir, '/downloads', $log), $log, '1.2.3', warnDays: 7);
+        $this->assertSame([['source' => 'lego.com', 'sets' => 2, 'days' => 7, 'last_ok' => gmdate('Y-m-d', time() - 20 * 86400)]], $health->report(false)['source_warnings']);
+
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log"]);
+        $this->assertSame(7, $config->get('sources', 'warn_days'));
+        $html = HealthPage::render(Health::fromConfig($config, $log), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($config), fn (): bool => true);
+        $this->assertStringContainsString('class="health-warning" role="alert" data-source="lego.com"', $html);
+        $this->assertStringContainsString('lego.com found no instructions for any of the 2 sets looked up in the last 7 days.', $html);
+        $this->assertStringContainsString('It last found instructions on ' . gmdate('Y-m-d', time() - 20 * 86400) . '.', $html);
+
+        $off = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log", 'STUDSTASH_SOURCES_WARN_DAYS' => '0']);
+        $html = HealthPage::render(Health::fromConfig($off, $log), new I18n('en'), self::ADMIN, '7', Mode::fromConfig($off), fn (): bool => true);
+        $this->assertStringNotContainsString('health-warning', $html);
+
+        $stats->record('archive.org', 'lego/1', 'fail', time());
+        $stats->record('archive.org', 'lego/2', 'fail', time());
+        $html = HealthPage::render(Health::fromConfig($config, $log), new I18n('de'), self::ADMIN, '7', Mode::fromConfig($config), fn (): bool => true);
+        $this->assertStringContainsString('data-source="archive.org"', $html);
+        $this->assertSame(1, preg_match('#<p class="health-warning" role="alert" data-source="archive.org">(.*?)</p>#s', $html, $m));
+        $this->assertStringContainsString('archive.org hat für keines der 2 Sets', $m[1]);
+        $this->assertStringNotContainsString('Zuletzt', $m[1], 'never worked: no last date');
     }
 
     public function testReportWithBackfillCatalogAndSourceCheck(): void

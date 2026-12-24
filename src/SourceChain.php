@@ -15,8 +15,11 @@ final class SourceChain implements Source
     /** The built-in sources in the order they are tried. */
     public const NAMES = ['lego.com', 'archive.org', 'brickinstructions.com', 'cobi.eu'];
 
-    /** @param list<Source> $sources */
-    public function __construct(private readonly array $sources, private readonly ?Log $log = null)
+    /**
+     * @param list<Source> $sources
+     * @param ?SourceStats $stats where every lookup's result is counted (#211)
+     */
+    public function __construct(private readonly array $sources, private readonly ?Log $log = null, private readonly ?SourceStats $stats = null)
     {
     }
 
@@ -64,7 +67,7 @@ final class SourceChain implements Source
                 $sources[] = $make();
             }
         }
-        return new self($sources, $log);
+        return new self($sources, $log, SourceStats::forDataDir($config->dataDir));
     }
 
     public function name(): string
@@ -87,9 +90,11 @@ final class SourceChain implements Source
             } catch (SourceException $e) {
                 $tried[] = $source->name() . ': ' . $e->getMessage();
                 $this->log?->line($id->id(), 'ERROR: ' . end($tried));
+                $this->stats?->record($source->name(), $id->id(), 'fail');
                 continue;
             }
             $name ??= $found->name;
+            $this->stats?->record($source->name(), $id->id(), $found->hasInstructions() ? 'ok' : 'none');
             if ($found->hasInstructions()) {
                 return $this->winner($found, $name, $partial, $tried);
             }
@@ -100,7 +105,7 @@ final class SourceChain implements Source
         if ($partial === null) {
             throw new SourceException('no source knows this set (' . implode('; ', $tried) . ')');
         }
-        return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried);
+        return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried, $partial->fileNames);
     }
 
     /** @param list<string> $tried */
@@ -116,6 +121,8 @@ final class SourceChain implements Source
             $found->scans,
             $found->delayMs,
             $tried,
+            $found->fileNames + ($partial?->fileNames ?? []),
+            $found->extras,
         );
     }
 }

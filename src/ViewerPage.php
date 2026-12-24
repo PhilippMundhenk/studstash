@@ -53,7 +53,7 @@ final class ViewerPage
     {
         $docs = [];
         foreach ($set['instructions'] as $instruction) {
-            $docs[] = ['kind' => 'pdf', 'url' => $instruction['pdf'], 'file' => rawurldecode(basename($instruction['pdf'])), 'pages' => []];
+            $docs[] = ['kind' => 'pdf', 'url' => $instruction['pdf'], 'file' => rawurldecode(basename($instruction['pdf'])), 'pages' => [], 'extra' => $instruction['extra'] ?? false];
         }
         if ($docs === []) {
             $scans = array_values(preg_grep('/^(scan|page)-\d+\.jpe?g$/i', $files) ?: []);

@@ -55,6 +55,44 @@ final class DownloaderTest extends TestCase
         $this->assertStringContainsString("[lego/10001] completed — 8 ok, 0 failed — 'Sample Propeller Plane'", $this->logText());
     }
 
+    public function testTheJsonPageOfLegoComInItsBookletOrderWithTheExtraBooklet(): void
+    {
+        $r = $this->downloader()->download(SetId::parse('10032'));
+        $this->assertSame(['ok' => true, 'error' => null, 'downloaded' => 7, 'failed' => 0, 'no_instructions' => false, 'source' => 'lego.com'], $r);
+        $set = $this->lib->list()[0];
+        $this->assertSame('Json Race Car', $set['title']);
+        $this->assertSame('/downloads/sets/lego/10032/LEGO_10032_Box1_v29_1488.png', $set['image']);
+        $this->assertSame(['6000322.pdf', '6000321.pdf', '6000320.pdf'], array_map(fn (array $i): string => basename($i['pdf']), $set['instructions']), 'the order of the page, not of the numbers');
+        $this->assertSame([false, false, true], array_column($set['instructions'], 'extra'));
+        $this->assertSame('/downloads/sets/lego/10032/6000321.png', $set['instructions'][1]['thumb'], 'the cover is stored under the name of its PDF');
+        $meta = (string) file_get_contents("{$this->dir}/sets/lego/10032/set.txt");
+        $this->assertStringContainsString("instruction: 6000322.pdf\ninstruction: 6000321.pdf\ninstruction: 6000320.pdf\n", $meta);
+        $this->assertStringContainsString("extra_booklet: 6000320.pdf\n", $meta);
+        $this->assertStringNotContainsString('instructions_missing', $meta);
+
+        // downloaded again: the lines stay as they are, once
+        $this->downloader()->download(SetId::parse('10032'));
+        $meta = (string) file_get_contents("{$this->dir}/sets/lego/10032/set.txt");
+        $this->assertSame(1, substr_count($meta, 'extra_booklet:'));
+        $this->assertSame(3, substr_count($meta, 'instruction:'));
+    }
+
+    public function testTheOnlyCoverIsTheSetsPicture(): void
+    {
+        $this->downloader()->download(SetId::parse('10031'));
+        $set = $this->lib->list()[0];
+        $this->assertSame('/downloads/sets/lego/10031/10031_Box1_v29.png', $set['image']);
+        $this->assertSame(['6000311.pdf'], array_map(fn (array $i): string => basename($i['pdf']), $set['instructions']));
+        $this->assertNull($set['instructions'][0]['thumb']);
+        $this->assertFalse($set['instructions'][0]['extra']);
+    }
+
+    public function testInOrder(): void
+    {
+        $this->assertSame(['b.pdf', 'a.pdf', 'c.pdf', 'scans.pdf'], Downloader::inOrder(['a.pdf', 'b.pdf', 'c.pdf', 'scans.pdf'], ['x.png', 'b.pdf', 'a.pdf', 'c.pdf']));
+        $this->assertSame(['a.pdf', 'z.pdf'], Downloader::inOrder(['a.pdf', 'z.pdf'], []));
+    }
+
     public function testDownloadAgainKeepsTheUsersNameSoldAndAddedDate(): void
     {
         $this->file('10002/name.txt', 'My car');
@@ -153,6 +191,34 @@ final class DownloaderTest extends TestCase
         mkdir("{$this->dir}/sets/lego/10002/set.txt/blocked", 0777, true);
         $r = $this->downloader()->download(SetId::parse('10002'));
         $this->assertStringContainsString('/set.txt', (string) $r['error']);
+    }
+
+    public function testThePictureOfTheSourceIsTheCoverWhateverItsName(): void
+    {
+        $source = new class (SimServer::url()) implements Source {
+            public function __construct(private string $base)
+            {
+            }
+
+            public function name(): string
+            {
+                return 'lego.com';
+            }
+
+            public function lookup(SetId $id): SourceResult
+            {
+                $pdf = $this->base . '/pdf/10032/6000321.pdf';
+                $front = $this->base . '/legocdn/live/cdn/cs/catalog/assets/blt1/1/2007_10032_front.png';
+                $gone = $this->base . '/nothing/here.png';
+                return $id->number === '10032'
+                    ? new SourceResult('Front', 'x', [$pdf, $front], null, [$front])
+                    : new SourceResult('Gone', 'x', [$pdf, $gone], null, [$gone]);
+            }
+        };
+        $this->downloader($source)->download(SetId::parse('10032'));
+        $this->assertStringContainsString("image: 2007_10032_front.png\n", $this->setTxt('lego/10032'));
+        $this->downloader($source)->download(SetId::parse('10031'));
+        $this->assertStringNotContainsString('image:', $this->setTxt('lego/10031'), 'the picture did not arrive');
     }
 
     public function testSourceWithoutNameAndPictures(): void

@@ -51,3 +51,13 @@
   .health-facts dd { margin-bottom: 8px; }
 }
 .health-links { margin-left: .5em; white-space: nowrap; }
+
+/* a source whose every lookup failed lately (#211) */
+.health-warning {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warn);
+  border-radius: 8px;
+}

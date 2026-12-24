@@ -22,5 +22,6 @@
   "viewer.fit_width": "Ajuster à la largeur de la page",
   "viewer.two_pages": "Deux pages côte à côte",
   "viewer.fullscreen": "Plein écran",
-  "viewer.pages_of": "Pages %d–%d sur %d"
+  "viewer.pages_of": "Pages %d–%d sur %d",
+  "viewer.extra_booklet": "Livret supplémentaire"
 }

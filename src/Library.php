@@ -109,10 +109,12 @@ final class Library
             'image' => $image === null ? null : $base . '/' . rawurlencode($image),
             // the small copy for the card (src, srcset), or null: then the card uses the original (#124)
             'image_thumb' => $thumb,
-            'instructions' => array_map(function (string $pdf) use ($files, $base, $dir): array {
+            'instructions' => array_map(function (string $pdf) use ($files, $base, $dir, $meta): array {
                 $thumb = Files::thumb($files, $pdf);
                 return [
                     'pdf' => $base . '/' . rawurlencode($pdf),
+                    // an extra booklet of additional information (#211)
+                    'extra' => in_array($pdf, $meta->all('extra_booklet'), true),
                     'thumb' => $thumb === null ? null : $base . '/' . rawurlencode($thumb),
                     'thumb_small' => $thumb === null ? null : Thumbnails::urls($dir, $base, $thumb, Thumbnails::COVER),
                 ];

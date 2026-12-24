@@ -1,7 +1,10 @@
 name: Source check
 
 # Downloads the reference sets (tools/source-check/references.json) from the real sources every
-# week and fails when a page changed. Opens "Source check failed: <source>" and closes it again.
+# week and fails when a page changed. Opens one issue "Source check failing: <source>" per source
+# (assigned to the owner, deduplicated by title, also under the old title "Source check failed: …"),
+# comments on it while the source stays red, closes it when it is green again, and writes the
+# results into the job summary (#211).
 on:
   schedule:
     - cron: '23 4 * * 1'

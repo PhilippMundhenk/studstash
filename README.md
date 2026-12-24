@@ -199,6 +199,16 @@ in the data folder, written with all keys and defaults on the first start; an en
 variable `STUDSTASH_<SECTION>_<KEY>` overrides a single key. Folders created by earlier versions
 keep working.
 
+The sources of instructions (section `sources`, or `STUDSTASH_SOURCES_<KEY>` variables; all keys in
+[docs/SOURCES.md](docs/SOURCES.md#configuration)):
+
+| Key | Default | Purpose |
+|---|---|---|
+| `archive_org` | `true` | Look for old sets on archive.org when lego.com has no instructions |
+| `brickinstructions` | `false` | Page scans from brickinstructions.com (opt-in) |
+| `cobi` | `true` | COBI's manuals for COBI sets |
+| `warn_days` | `7` | The status page warns when a source found no instructions for any set looked up in this many days (a changed site, #211); `0` = never |
+
 The local catalog is configured in `config.json` in the data folder (section `catalog`, or
 `STUDSTASH_CATALOG_<KEY>` variables):
 

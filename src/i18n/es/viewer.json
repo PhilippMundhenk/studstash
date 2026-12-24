@@ -22,5 +22,6 @@
   "viewer.fit_width": "Ajustar al ancho de la página",
   "viewer.two_pages": "Dos páginas lado a lado",
   "viewer.fullscreen": "Pantalla completa",
-  "viewer.pages_of": "Páginas %d–%d de %d"
+  "viewer.pages_of": "Páginas %d–%d de %d",
+  "viewer.extra_booklet": "Folleto adicional"
 }

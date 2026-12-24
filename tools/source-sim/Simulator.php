@@ -14,7 +14,9 @@ require_once __DIR__ . '/BrickognizeSim.php';
  * Imitates the sources of the tests, all on one host under different paths:
  *  - lego.com's building instructions pages and asset CDN: the page carries the name in the embedded
  *    JSON (after badge names) and in og:title, the instruction PDFs with their thumbnails, and the
- *    pictures inside a srcset;
+ *    pictures inside a srcset; a set with "shape": "json" gets the page of December 2026 instead
+ *    (#211): the set as JSON in __NEXT_DATA__ with the booklets (sequence, extra booklets, covers)
+ *    and the set's picture on the instruction CDN paths (/pdf/, /products/pdf/, /legocdn/);
  *  - archive.org's advanced search, metadata and download endpoints;
  *  - brickinstructions.com's set pages and page scans (JPEG).
  * Sets come from sets.json; per set an index status, an og:title-only page, missing files, an
@@ -116,6 +118,13 @@ final class Simulator
         if (preg_match('#^/cdn/product-assets/product\.(bi\.core\.\w{3}|img\.pri)/([\w.-]+)$#', $path, $m)) {
             return $this->asset($m[2], $m[1] !== 'img.pri');
         }
+        // lego.com's instruction CDN since December 2026 (#211): PDFs, booklet covers, set pictures
+        if (preg_match('#^/(?:pdf|products/pdf)/[0-9]+/([0-9]+\.(?:pdf|png))$#', $path, $m)) {
+            return $this->asset($m[1], str_ends_with($m[1], '.png'));
+        }
+        if (preg_match('#^/legocdn/live/cdn/cs/catalog/assets/\w+/\d+/([\w.-]+)$#', $path, $m)) {
+            return $this->asset($m[1], false);
+        }
         if (preg_match('#^/(?:(broken|corrupt|wrongcols|slow)/)?media/downloads/([a-z_]+)\.csv\.gz$#', $path, $m)) {
             return $this->dump($m[2], $m[1], $base . ($m[1] !== '' ? "/{$m[1]}" : ''), $method);
         }
@@ -155,6 +164,9 @@ final class Simulator
             return [(int) $set['index_status'], 'text/html', 'simulated failure'];
         }
         $name = (string) $set['name'];
+        if (($set['shape'] ?? '') === 'json') {
+            return $this->jsonPage($number, $set, $base);
+        }
         $props = [['name' => 'Neu', '__typename' => 'Badge'], ['name' => 'SMART Play', '__typename' => 'Category']];
         if (empty($set['og_only'])) {
             $props[] = ['name' => $name, 'setNumber' => $number, '__typename' => 'Product'];
@@ -170,6 +182,53 @@ final class Simulator
             $url = "$base/cdn/product-assets/product.img.pri/$img";
             $html .= "<img srcset=\"$url?q=80 1x, $url?q=80&amp;w=800 2x\" src=\"$url?q=90&w=400\">\n";
         }
+        return [200, 'text/html; charset=utf-8', $html . '</body></html>'];
+    }
+
+    /**
+     * The page of December 2026 (#211), in the shape of the real one: the set as JSON inside
+     * __NEXT_DATA__, the booklets listed in reverse with their place in sequence (so the order must
+     * come from there), extra booklets marked, the first cover the set's picture when "cover_is_picture".
+     *
+     * @param array<string, mixed> $set
+     * @return array{0: int, 1: string, 2: string}
+     */
+    private function jsonPage(string $number, array $set, string $base): array
+    {
+        $image = isset($set['images'][0]) ? "$base/legocdn/live/cdn/cs/catalog/assets/blt0000sim{$number}/1/{$set['images'][0]}" : null;
+        $all = [...$set['instructions'], ...($set['extras'] ?? [])];
+        $booklets = [];
+        foreach ($all as $i => $bi) {
+            $extra = in_array($bi, $set['extras'] ?? [], true);
+            $cover = $i === 0 && !empty($set['cover_is_picture']) && $image !== null ? $image : "$base/products/pdf/$number/$bi.png";
+            $booklets[] = [
+                '__typename' => 'BuildingInstruction',
+                'isAdditionalInfoBooklet' => $extra,
+                'sequence' => ['__typename' => 'Sequence', 'total' => (string) count($set['instructions']), 'element' => (string) ($extra ? 1 : $i + 1)],
+                'pdf' => ['__typename' => 'PDF', 'coverImage' => ['src' => $cover, 'alt' => $set['name']], 'pdfUrl' => "$base/pdf/$number/$bi.pdf", 'fileSize' => '0'],
+            ];
+        }
+        $data = [
+            '__typename' => 'CS_BuildingInstructionData',
+            'name' => $set['name'],
+            'setNumber' => $number,
+            'year' => '2026',
+            'setImage' => $image === null ? null : ['src' => $image, 'alt' => $set['name']],
+            'buildingInstructions' => array_reverse($booklets),
+        ];
+        $next = ['props' => ['pageProps' => ['initialApolloState' => [
+            'customerService' => [
+                'placeholderImage' => ['src' => "$base/cdn/cs/set/assets/blt0000/one_missing_brick.webp"],
+                'getBuildingInstructionsForSet({"setNumber":"' . $number . '"})' => ['status' => 'ok', 'data' => $data],
+            ],
+        ]]], 'page' => '/[locale]/service/building-instructions/[setId]'];
+        $html = '<!doctype html><html><head><meta property="og:title" content="' . htmlspecialchars((string) $set['name']) . '">'
+            . "<title>LEGO $number</title></head><body>
+"
+            . '<script id="__INITIAL_PROPS__" type="application/json">{"locale":"en-us"}</script>' . "
+"
+            . '<script id="__NEXT_DATA__" type="application/json">' . json_encode($next, JSON_UNESCAPED_SLASHES) . "</script>
+";
         return [200, 'text/html; charset=utf-8', $html . '</body></html>'];
     }
 

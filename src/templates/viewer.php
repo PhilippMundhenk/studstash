@@ -43,7 +43,7 @@ $icon = static fn (string $d): string => '<svg viewBox="0 0 24 24" width="28" he
                     <?php if (count($docs) > 1): ?>
                     <nav class="viewer-docs" aria-label="<?= $t('viewer.docs_label') ?>">
                         <?php foreach ($docs as $i => $d): ?>
-                            <a class="viewer-item" href="viewer.php?id=<?= $e(rawurlencode($set['id'])) ?>&amp;doc=<?= $i + 1 ?>"<?= $i + 1 === $number ? ' aria-current="page"' : '' ?>><?= $t('viewer.booklet_n', [$i + 1]) ?></a>
+                            <a class="viewer-item" href="viewer.php?id=<?= $e(rawurlencode($set['id'])) ?>&amp;doc=<?= $i + 1 ?>"<?= $i + 1 === $number ? ' aria-current="page"' : '' ?>><?= !empty($d['extra']) ? $t('viewer.extra_booklet') : $t('viewer.booklet_n', [$i + 1]) ?></a>
                         <?php endforeach; ?>
                     </nav>
                     <?php endif; ?>

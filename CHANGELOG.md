@@ -28,6 +28,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A red source check can no longer go unnoticed (#211): the weekly workflow keeps one issue "Source check failing:
+  <source>" per source (assigned to the owner, deduplicated by title, also under the old title), writes the results into
+  the job summary and closes the issue when the source is green again. The status page warns when every lookup of a
+  source in the last `sources.warn_days` days (default 7, `0` = off) failed for at least two sets; lookups are counted in
+  `<data>/source-lookups.tsv`.
+
 - Models of official sets by hand (#203, ADR 0009): with `omr.enabled` (off by default) the set page links to the set's
   page in the LDraw OMR (*Find the 3D model on LDraw.org*) and says why the step is manual; `.mpd`/`.ldr` files are added
   by choosing or dropping them, several per set (`model-2.mpd`, …), stored byte for byte. Only the licences of the
@@ -266,6 +272,13 @@ All notable changes to this project are documented here. The format follows
   and weekly; every action is pinned by commit
 
 ### Fixed
+
+- lego.com instructions are found again (#211): the building-instructions page now embeds the set as JSON with the
+  PDFs on LEGO's instruction CDN (`assets.prod.dbix.i.lego.com`, covers and set pictures on
+  `imageresizer.prod.dbix.i.lego.com`). Booklets keep the page's order (`sequence`), extra booklets of additional
+  information are kept and shown as "Extra booklet" (`extra_booklet:` in set.txt), covers become the booklet thumbnails,
+  and the set's picture is used even when its file name follows no known pattern. The old page shape stays as a fallback.
+  The weekly source check has new references (42115, 42652, 71829 next to 31099, 10179 and 6080).
 
 - The label printer token (`labeler.token`) is a password field on the settings page like the Rebrickable key (#179):
   only its last four characters are shown; one list of secret keys (`Secrets`) serves the page, the API and backups.

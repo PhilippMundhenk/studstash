@@ -5,7 +5,7 @@
 // with a wrong key (401). No MOC endpoint is ever called: Rebrickable's terms forbid automating MOC data.
 // Uses the key in STUDSTASH_REBRICKABLE_API_KEY (the repository secret REBRICKABLE_API_KEY in
 // .github/workflows/rebrickable-contract.yml) and never prints it. Writes results in the format of
-// bin/source-check.php, so tools/source-check-report.sh opens or closes "Source check failed: Rebrickable API".
+// bin/source-check.php, so tools/source-check-report.sh opens or closes "Source check failing: Rebrickable API" (#211).
 //   php tools/rebrickable-contract.php --json results.json [base url]
 // Exit 0 when every check passed, 1 when one failed, 2 without a key.
 

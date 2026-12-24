@@ -90,6 +90,8 @@ final class FilesystemTest extends TestCase
         $this->assertSame('a_WEB_PRI.png', Files::mainImage(['a_WEB_PRI.png'], '1'));
         $this->assertSame('31099_Box1_v39.jpg', Files::mainImage(['31099_Box1_v39.jpg', 'Prod.pdf'], '31099'));
         $this->assertNull(Files::mainImage(['6308552.png', 'a.pdf'], '31099'));
+        // lego.com's set picture since #211, sometimes with a LEGO_ prefix
+        $this->assertSame('LEGO_42115_Box1_v29_1488.png', Files::mainImage(['6392474.png', 'LEGO_42115_Box1_v29_1488.png'], '42115'));
     }
 
     public function testPdfsAreSortedNaturallyAndPairedWithThumbnails(): void

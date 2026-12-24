@@ -14,6 +14,8 @@ final class SourceResult
      * @param list<string> $scans JPEG page scans of a booklet, in page order (made into one PDF)
      * @param int $delayMs pause between the downloads of $scans, out of politeness
      * @param list<string> $tried one line per source that did not deliver, "<source>: <why>"
+     * @param array<string, string> $fileNames URL => file name, for files whose URL does not end in the right name (a booklet's cover is stored under the PDF's base name, #211)
+     * @param list<string> $extras the URLs among $assets that are extra booklets (additional information, not building steps, #211)
      */
     public function __construct(
         public readonly ?string $name,
@@ -24,6 +26,8 @@ final class SourceResult
         public readonly array $scans = [],
         public readonly int $delayMs = 0,
         public readonly array $tried = [],
+        public readonly array $fileNames = [],
+        public readonly array $extras = [],
     ) {
     }
 

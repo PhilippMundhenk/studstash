@@ -42,5 +42,7 @@
   "health.no_repair": "Diese Marke hat keine Online-Quelle.",
   "health.log_title": "Letzte Logzeilen",
   "health.log_empty": "Das Log ist leer.",
-  "health.disk_label": "Speicherplatz"
+  "health.disk_label": "Speicherplatz",
+  "health.source_failing": "%s hat für keines der %d Sets, die in den letzten %d Tagen gesucht wurden, Anleitungen gefunden. Die Seite hat sich vielleicht geändert; eventuell braucht es ein Update von Studstash.",
+  "health.source_last_ok": "Zuletzt wurden dort am %s Anleitungen gefunden."
 }

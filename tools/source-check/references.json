@@ -1,7 +1,10 @@
 {
   "_comment": "Reference sets of the weekly source check (docs/SOURCES.md). Keys: source, set, label, name (default true), min_pdfs, min_scans, min_images.",
   "references": [
-    { "source": "lego.com", "set": "31099", "label": "recent set with several booklets", "min_pdfs": 2, "min_images": 1 },
+    { "source": "lego.com", "set": "42115", "label": "set with two booklets (JSON page, #211)", "min_pdfs": 2, "min_images": 1 },
+    { "source": "lego.com", "set": "31099", "label": "recent set with several booklets", "min_pdfs": 3, "min_images": 1 },
+    { "source": "lego.com", "set": "42652", "label": "new set of 2025 (#211)", "min_pdfs": 1, "min_images": 1 },
+    { "source": "lego.com", "set": "71829", "label": "new set of 2025 (#211)", "min_pdfs": 1, "min_images": 1 },
     { "source": "lego.com", "set": "10179", "label": "large collector set", "min_pdfs": 1, "min_images": 1 },
     { "source": "lego.com", "set": "6080", "label": "old set: the page answers without instructions", "name": false },
     { "source": "archive.org", "set": "6080", "label": "old set with an uploaded PDF", "min_pdfs": 1 },

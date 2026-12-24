@@ -32,6 +32,7 @@ One data folder, `STUDSTASH_DATA_DIR` (falls back to `DOWNLOADS_DIR`, default `/
 <data>/
   studstash.txt                 storage format version: "format: 1"
   backfill.tsv                  what the backfill checked (#49): id, status, date, attempts, note
+  source-lookups.tsv            every lookup of a source (#211): time, source, set, ok|none|fail; 90 days
   config.json                   configuration, every key with its value
   sets/<brand>/<number>/        one folder per set
     set.txt                     metadata (key: value)
@@ -101,6 +102,9 @@ migrated_from: data.json
 - `instruction` lists the instructions to show, in order. Without it every PDF in the folder is
   shown (sorted naturally); this is how hand-copied PDFs keep appearing. Listed files that are
   missing are skipped; when none of them exists, all PDFs are shown.
+- `extra_booklet` (#211, optional, repeatable) names an instruction that is an extra booklet
+  (additional information from lego.com, not building steps); the set page and the viewer call it
+  "Extra booklet". Folders without it show every booklet as "Booklet N", as before.
 - A thumbnail is the picture with the PDF's base name (`6308552.png`).
 - `image` names the main picture; without it the picture is found by name (`<number>_Prod*`,
   `*Prod*`, `*WEB_PRI*`, `<number>_Box1*`).

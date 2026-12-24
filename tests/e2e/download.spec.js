@@ -354,3 +354,32 @@ test('progress phases and answers that come too late', async ({ page }) => {
   release();
   await reloaded;
 });
+
+test('a set from the lego.com page of December 2026 gets its booklets in order, the extra booklet last (#211)', async ({ page }) => {
+  await page.goto('/');
+  await addAndReload(page, '10032');
+  const card = page.locator('.card[data-id="lego/10032"]');
+  await expect(card.locator('.card-title')).toHaveText('Json Race Car');
+  await expect(card.locator('a.instruction')).toHaveCount(3);
+  const meta = readData('sets/lego/10032/set.txt');
+  expect(meta).toContain('instruction: 6000322.pdf\ninstruction: 6000321.pdf\ninstruction: 6000320.pdf\n');
+  expect(meta).toContain('extra_booklet: 6000320.pdf\n');
+  expect(log()).toContain("[lego/10032] completed — 7 ok, 0 failed — 'Json Race Car'");
+
+  await page.goto('/set.php?id=lego%2F10032');
+  const booklets = page.locator('.set-booklets .booklet');
+  await expect(booklets.locator('.booklet-name')).toHaveText(['Booklet 1', 'Booklet 2', 'Extra booklet']);
+  await expect(booklets.nth(0).locator('img')).toHaveAttribute('src', /6000322\.png/);
+  await booklets.nth(2).click();
+  await expect(page).toHaveURL(/viewer\.php\?id=lego%2F10032&doc=3$/);
+  await page.locator('#viewer-menu-btn').click();
+  await expect(page.locator('.viewer-docs a')).toHaveText(['Booklet 1', 'Booklet 2', 'Extra booklet']);
+});
+
+test('a set whose page has no booklets yet is kept without instructions (#211)', async ({ page }) => {
+  await page.goto('/');
+  await addAndReload(page, '10033');
+  await expect(page.locator('.card[data-id="lego/10033"] .card-title')).toHaveText('Json Without Booklets');
+  expect(readData('sets/lego/10033/set.txt')).toContain('instructions_missing: ');
+  expect(log()).toContain('[lego/10033] lego.com: no instructions on the page');
+});

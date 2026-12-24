@@ -28,6 +28,8 @@ final class Health
         private readonly ?Backfill $backfill = null,
         private readonly ?CatalogUpdater $catalog = null,
         private readonly ?Queue $queue = null,
+        /** warn when every lookup of a source in this many days failed (#211); 0: never */
+        private readonly int $warnDays = 7,
     ) {
     }
 
@@ -40,6 +42,7 @@ final class Health
             Backfill::fromConfig($config, $log),
             CatalogUpdater::fromConfig($config, $log),
             new Queue($config->dataDir, $log),
+            (int) $config->get('sources', 'warn_days'),
         );
     }
 
@@ -100,6 +103,8 @@ final class Health
             'backfill' => ['running' => $backfill['running'], 'counts' => $backfill['counts']],
             'queue' => ['running' => $queue['running'], 'counts' => $queue['counts'], 'sets' => array_column($queue['jobs'], 'set')],
             'source_check' => SourceCheckLog::forDataDir($dir)->read(),
+            // sources whose every lookup failed lately (#211)
+            'source_warnings' => SourceStats::forDataDir($dir)->failing($this->warnDays),
             'log' => $this->logLines(25),
             'problems' => $slow['problems'] ?? null,
         ];

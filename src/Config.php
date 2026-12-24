@@ -27,6 +27,8 @@ final class Config
             'cobi' => true,
             'cobi_base_url' => 'https://cobibricks.com',
             'cobi_manuals_base_url' => 'https://cobi.eu',
+            // the status page warns when every lookup of a source in this many days failed (#211); 0 = off
+            'warn_days' => 7,
         ],
         'uploads' => ['max_mb' => 100],
         'backfill' => ['enabled' => true, 'delay_ms' => 2000, 'retry_days' => 30],
