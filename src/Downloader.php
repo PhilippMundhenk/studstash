@@ -21,6 +21,10 @@ final class Downloader
         private readonly HttpClient $http,
         private readonly Log $log,
         private readonly ?VariantCatalog $catalog = null,
+        /** the locale of the LEGO shop page link (lego.locale, #217) */
+        private readonly string $locale = 'de-de',
+        /** catalog.pictures_base_url: where to look for the set picture of a set the catalog does not list yet (#217); null: not at all */
+        private readonly ?string $picturesBase = null,
     ) {
     }
 
@@ -89,18 +93,27 @@ final class Downloader
         $offset = count(array_filter($assets, fn (?string $error): bool => $error === null));
         $results = $assets + $this->http->downloadAll($scanTargets, $found->delayMs, fn (int $done) => $this->report('files', $offset + $done, $total));
         $this->report('storing', $total, $total);
-        if ($known?->image !== null && $found->pictures === []) {
-            $this->catalogImage($scope, $known->image, $tmp);
+        // #217: the catalog's picture of the built set is the preferred main picture; fetched once per
+        // set (Rebrickable ToS §5.2: on demand, kept locally), not again when the folder has it
+        $existing = $this->library->dirOf($id);
+        $this->pictureUrl = $known?->image ?? $this->guessedPicture($id);
+        if ($this->pictureUrl !== null && ($existing === null || preg_grep('/^' . SetPictures::CATALOG . '\.\w+$/', Files::list($existing)) === [])) {
+            $this->catalogImage($scope, $this->pictureUrl, $tmp, $known?->image === null);
         }
         $failed = 0;
+        $missing = 0;
         foreach ($results as $url => $error) {
-            if ($error !== null) {
+            if ($error !== null && in_array($url, $found->optional, true)) {
+                // a booklet cover at its derived address (#217): not there means no cover, no failure
+                $missing++;
+                $this->log->line($scope, "no booklet cover at $url ($error)");
+            } elseif ($error !== null) {
                 $failed++;
                 $this->log->line($scope, "ERROR: $url: $error");
             }
         }
-        $downloaded = count($results) - $failed;
-        $result = $results !== [] && $downloaded === 0
+        $downloaded = count($results) - $failed - $missing;
+        $result = count($results) > $missing && $downloaded === 0
             ? $this->fail($scope, 'all downloads failed')
             : $this->store($id, $tmp, $found, $known, $from, $downloaded, $failed, array_map('basename', $targets));
         Files::removeTree($tmp);
@@ -149,18 +162,9 @@ final class Downloader
                 $meta->set($key, (string) $value);
             }
         }
-        $image = Files::mainImage($files, $id->baseNumber());
-        if ($image === null && $found->pictures !== []) {
-            // the source's own picture of the set, whatever its name (lego.com's since #211: "2007_10179_front.png")
-            $first = $names[$found->pictures[0]] ?? '';
-            $image = in_array($first, $files, true) ? $first : null;
-        }
-        if ($image === null && !$meta->has('image')) {
-            // the catalog's box picture is a better cover than the first page of a scanned booklet
-            $image = array_values(preg_grep('/^catalog-image\.\w+$/', $files) ?: [])[0] ?? (in_array('scans.jpg', $files, true) ? 'scans.jpg' : null);
-        }
-        if ($image !== null) {
-            $meta->set('image', $image);
+        $picture = $this->mainPicture($meta, $files, $existing === null ? [] : Files::list($existing), $found, $known, $from, $names, $id);
+        if ($picture !== null) {
+            $meta->set('image', $picture['file']);
         }
         // a folder without instruction lines shows every PDF in it; keep those when new ones come in
         $current = $meta->all('instruction');
@@ -188,6 +192,14 @@ final class Downloader
             $this->log->line($scope, "new instructions arrived from $from");
         }
         $meta->set('instructions_missing', $has || $hadPdfs ? null : $today);
+        if ($picture !== null) {
+            $meta->set('image_source', $picture['source']);
+            $meta->set('image_url', $picture['url']);
+        }
+        if ($id->brand === 'lego' && !$meta->has('shop_url')) {
+            // #217: the shop page is only linked for the person's browser, never fetched
+            $meta->set('shop_url', LegoSource::shopUrl($id, $this->locale));
+        }
         $meta->set('added', $meta->get('added') ?? $today);
         $meta->set('updated', $today);
 
@@ -220,6 +232,56 @@ final class Downloader
     }
 
     /**
+     * The main picture after a download (#217): a picture chosen or added by hand stays; otherwise a
+     * picture of the built set (the catalog's, then the source's), and a box picture only when there is
+     * no other. Null leaves set.txt's picture as it is.
+     *
+     * @param list<string> $files the files of this download
+     * @param list<string> $kept the files already in the set's folder
+     * @param array<string, string> $names URL => file name of every asset
+     * @return ?array{file: string, source: string, url: ?string}
+     */
+    private function mainPicture(Meta $meta, array $files, array $kept, SourceResult $found, ?SetCandidate $known, string $from, array $names, SetId $id): ?array
+    {
+        $current = $meta->get('image');
+        $all = array_values(array_unique([...$files, ...$kept]));
+        if ($current !== null && in_array($current, $all, true) && ($meta->has('image_chosen') || $meta->get('image_source') === SetPictures::BY_HAND)) {
+            return null;
+        }
+        $urls = array_flip($names);
+        $catalog = array_values(preg_grep('/^' . SetPictures::CATALOG . '\.\w+$/', $all) ?: [])[0] ?? null;
+        if ($catalog !== null) {
+            return ['file' => $catalog, 'source' => SetPictures::REBRICKABLE, 'url' => in_array($catalog, $files, true) ? $this->pictureUrl : ($meta->get('image_url') ?? $this->pictureUrl)];
+        }
+        $candidates = [];
+        $main = Files::mainImage($files, $id->baseNumber());
+        if ($main !== null) {
+            $candidates[] = $main;
+        }
+        // the source's own picture of the set, whatever its name (lego.com's since #211: "2007_10179_front.png")
+        $first = $names[$found->pictures[0] ?? ''] ?? '';
+        if ($first !== '' && in_array($first, $files, true)) {
+            $candidates[] = $first;
+        }
+        // a picture of the built set before a box picture
+        usort($candidates, fn (string $a, string $b): int => SetPictures::isBoxName($a) <=> SetPictures::isBoxName($b));
+        if ($candidates !== []) {
+            $file = $candidates[0];
+            $box = SetPictures::isBoxName($file);
+            if ($box && $current !== null && in_array($current, $all, true) && !SetPictures::isBoxName($current)) {
+                // the set has a better picture already
+                return null;
+            }
+            return ['file' => $file, 'source' => $box && $from === 'lego.com' ? SetPictures::BOX : $from, 'url' => $urls[$file] ?? null];
+        }
+        if ($meta->has('image')) {
+            return null;
+        }
+        // the first page of a scanned booklet is the last resort
+        return in_array('scans.jpg', $files, true) ? ['file' => 'scans.jpg', 'source' => $from, 'url' => null] : null;
+    }
+
+    /**
      * $pdfs in the order of $order (the booklet order of the source); those not in it after them.
      *
      * @param list<string> $pdfs
@@ -234,15 +296,35 @@ final class Downloader
         return $pdfs;
     }
 
-    /** Fetches the catalog's picture of the set; a failure is logged and does not fail the download. */
-    private function catalogImage(string $scope, string $url, string $tmp): void
+    /** The address of the catalog picture fetched by the current download (#217). */
+    private ?string $pictureUrl = null;
+
+    /**
+     * The catalog's picture address of a LEGO set the installed catalog does not list yet (a brand-new
+     * set until the daily download has it, #217): <pictures_base_url>/<number>-<variant>.jpg.
+     */
+    private function guessedPicture(SetId $id): ?string
     {
-        $ext = strtolower(pathinfo((string) parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
-        $file = 'catalog-image.' . (in_array($ext, ['jpg', 'jpeg', 'png'], true) ? $ext : 'jpg');
+        if ($this->picturesBase === null || $id->brand !== 'lego' || !($this->catalog instanceof RebrickableSets) || !$this->catalog->installed() || $this->catalog->variants($id->baseNumber()) !== []) {
+            return null;
+        }
+        return $this->picturesBase . '/' . rawurlencode($id->baseNumber()) . '-' . rawurlencode($id->variant() ?? '1') . '.jpg';
+    }
+
+    /**
+     * Fetches the catalog's picture of the set (stored under the extension of its real type: the
+     * catalog's .jpg files are sometimes transparent PNGs); a failure is logged and does not fail the
+     * download. A guessed address that does not exist is no error.
+     */
+    private function catalogImage(string $scope, string $url, string $tmp, bool $guessed = false): void
+    {
+        $file = SetPictures::catalogFile($url);
         $error = $this->http->downloadAll([$url => "$tmp/$file"])[$url];
         if ($error !== null) {
-            $this->log->line($scope, "ERROR: catalog picture $url: $error");
+            $this->log->line($scope, ($guessed ? 'no Rebrickable set picture at' : 'ERROR: catalog picture') . " $url: $error");
+            return;
         }
+        SetPictures::realExtension($tmp, $file);
     }
 
     /**

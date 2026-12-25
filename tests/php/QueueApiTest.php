@@ -30,7 +30,7 @@ final class QueueApiTest extends TestCase
         $this->api = Api::fromConfig(Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
             'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log",
-            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(),
+            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0',
             'STUDSTASH_HTTP_TIMEOUT' => '5',
             'STUDSTASH_HTTP_DELAY_MS' => '0',

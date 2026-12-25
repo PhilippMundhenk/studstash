@@ -1,0 +1,20 @@
+{
+  "pictures.title": "तस्वीरें",
+  "pictures.main": "मुख्य तस्वीर",
+  "pictures.use_as_main": "इस तस्वीर को मुख्य तस्वीर बनाएँ",
+  "pictures.main_failed": "मुख्य तस्वीर नहीं बदली जा सकी: %s",
+  "pictures.credit": "तस्वीर:",
+  "pictures.by_hand": "हाथ से जोड़ी गई",
+  "pictures.add": "तस्वीरें जोड़ें",
+  "pictures.add_help": "JPEG या PNG फ़ाइलें चुनें, उन्हें यहाँ छोड़ें, या कॉपी की हुई तस्वीर पेस्ट करें (जैसे LEGO शॉप पेज से)।",
+  "pictures.choose": "तस्वीरें चुनें",
+  "pictures.adding": "तस्वीरें जोड़ी जा रही हैं …",
+  "pictures.failed": "तस्वीरें नहीं जोड़ी जा सकीं: %s",
+  "pictures.not_a_picture": "केवल JPEG और PNG तस्वीरें जोड़ी जा सकती हैं।",
+  "pictures.shop": "LEGO शॉप पेज",
+  "pictures.shop_label": "LEGO शॉप पेज का पता",
+  "pictures.shop_help": "बटन इसे नए टैब में खोलता है। आप इसे उस पूरे पते से बदल सकते हैं जहाँ आप पहुँचे; सामान्य पते के लिए खाली छोड़ें।",
+  "pictures.shop_save": "पता सहेजें",
+  "pictures.shop_saved": "सहेजा गया।",
+  "pictures.shop_failed": "सहेजा नहीं जा सका: %s"
+}

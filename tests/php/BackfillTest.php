@@ -33,7 +33,7 @@ final class BackfillTest extends TestCase
         $sim = SimServer::url();
         $config = Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
-            'STUDSTASH_LEGO_BASE_URL' => $sim,
+            'STUDSTASH_LEGO_BASE_URL' => $sim, 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG_BASE_URL' => $sim,
             'STUDSTASH_HTTP_DELAY_MS' => '0',
         ]);
@@ -246,10 +246,10 @@ final class BackfillTest extends TestCase
 
     public function testFromConfigBuildsTheSameThing(): void
     {
-        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']);
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets', 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']);
         $this->file('10002/name.txt', 'x');
         (new Migrator($this->lib, $this->log))->run();
-        $config = Config::load(['STUDSTASH_QUEUE_AUTOSTART' => '0', 'STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']);
+        $config = Config::load(['STUDSTASH_QUEUE_AUTOSTART' => '0', 'STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets', 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']);
         $this->assertSame(1, Backfill::fromConfig($config, $this->log)->run()['checked']);
         // the download is a job of the queue; the worker does it and writes the outcome into the state
         $this->assertFileDoesNotExist("{$this->dir}/sets/lego/10002/6000011.pdf");

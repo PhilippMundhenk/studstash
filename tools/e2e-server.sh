@@ -42,6 +42,7 @@ fastcgi.server = ( ".php" => ((
     "STUDSTASH_SOURCES_COBI_BASE_URL" => "${STUDSTASH_LEGO_BASE_URL:-http://127.0.0.1:8865}",
     "STUDSTASH_SOURCES_COBI_MANUALS_BASE_URL" => "${STUDSTASH_LEGO_BASE_URL:-http://127.0.0.1:8865}",
     "STUDSTASH_SOURCES_COBI_SHOP_URL" => "${STUDSTASH_LEGO_BASE_URL:-http://127.0.0.1:8865}",
+    "STUDSTASH_CATALOG_PICTURES_BASE_URL" => "${STUDSTASH_LEGO_BASE_URL:-http://127.0.0.1:8865}/fallback-sets",
   ),
 )) )
 # part pictures have php-cgi workers of their own, as in docker/lighttpd.conf (#122)

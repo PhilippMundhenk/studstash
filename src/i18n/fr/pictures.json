@@ -1,0 +1,20 @@
+{
+  "pictures.title": "Images",
+  "pictures.main": "Image principale",
+  "pictures.use_as_main": "Utiliser cette image comme image principale",
+  "pictures.main_failed": "Impossible de changer l’image principale : %s",
+  "pictures.credit": "Image :",
+  "pictures.by_hand": "Ajoutée à la main",
+  "pictures.add": "Ajouter des images",
+  "pictures.add_help": "Choisis des fichiers JPEG ou PNG, dépose-les ici ou colle une image copiée (par exemple depuis la page de la boutique LEGO).",
+  "pictures.choose": "Choisir des images",
+  "pictures.adding": "Ajout des images …",
+  "pictures.failed": "Impossible d’ajouter les images : %s",
+  "pictures.not_a_picture": "Seules les images JPEG et PNG peuvent être ajoutées.",
+  "pictures.shop": "Page de la boutique LEGO",
+  "pictures.shop_label": "Adresse de la page de la boutique LEGO",
+  "pictures.shop_help": "Le bouton l’ouvre dans un nouvel onglet. Tu peux la remplacer par l’adresse complète sur laquelle tu es arrivé ; laisse vide pour l’adresse habituelle.",
+  "pictures.shop_save": "Enregistrer l’adresse",
+  "pictures.shop_saved": "Enregistré.",
+  "pictures.shop_failed": "Impossible d’enregistrer : %s"
+}

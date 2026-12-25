@@ -18,7 +18,7 @@ final class DownloadProgressTest extends TestCase
     public function testReportsLookupFilesAndSaving(): void
     {
         $log = new Log("{$this->dir}/studstash.log");
-        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0']);
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets', 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0']);
         $http = new HttpClient(5, 0);
         $chain = SourceChain::fromConfig($config, $http, $log) ?? $this->fail('no chain');
         $downloader = new Downloader(new Library($this->dir, '/downloads', $log), $chain, $http, $log);

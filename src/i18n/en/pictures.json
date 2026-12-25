@@ -1,0 +1,20 @@
+{
+  "pictures.title": "Pictures",
+  "pictures.main": "Main picture",
+  "pictures.use_as_main": "Use this picture as the main picture",
+  "pictures.main_failed": "Could not change the main picture: %s",
+  "pictures.credit": "Picture:",
+  "pictures.by_hand": "Added by hand",
+  "pictures.add": "Add pictures",
+  "pictures.add_help": "Choose JPEG or PNG files, drop them here, or paste a picture you copied (for example from the LEGO shop page).",
+  "pictures.choose": "Choose pictures",
+  "pictures.adding": "Adding the pictures …",
+  "pictures.failed": "Could not add the pictures: %s",
+  "pictures.not_a_picture": "Only JPEG and PNG pictures can be added.",
+  "pictures.shop": "LEGO shop page",
+  "pictures.shop_label": "Address of the LEGO shop page",
+  "pictures.shop_help": "The button opens it in a new tab. You can replace it with the full address you ended up on; leave it empty for the usual address.",
+  "pictures.shop_save": "Save address",
+  "pictures.shop_saved": "Saved.",
+  "pictures.shop_failed": "Could not save: %s"
+}

@@ -36,7 +36,7 @@ final class HealthTest extends TestCase
         return Api::fromConfig(Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
             'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log",
-            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(),
+            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG_BASE_URL' => SimServer::url(),
             'STUDSTASH_HTTP_TIMEOUT' => '5',
             'STUDSTASH_HTTP_DELAY_MS' => '0',

@@ -49,6 +49,9 @@ final class Config
             'base_url' => 'https://cdn.rebrickable.com/media/downloads',
             'refresh_days' => 0,
             'backfill' => true,
+            // #217: the set picture of a set the catalog does not list yet (brand-new sets until the daily
+            // download has them) is looked for at <pictures_base_url>/<number>-<variant>.jpg
+            'pictures_base_url' => 'https://cdn.rebrickable.com/media/sets',
         ],
         // 3D models (#42): the LDraw parts library (downloaded only when asked for)
         'ldraw' => ['library_url' => 'https://library.ldraw.org/library/updates/complete.zip'],
@@ -190,6 +193,13 @@ final class Config
     {
         $url = rtrim((string) $this->get($section, $key), '/');
         return preg_match('#^https?://[^/\s]+$#', $url) ? $url : (string) self::DEFAULTS[$section][$key];
+    }
+
+    /** Where the catalog's set pictures are (#217): an http(s) address, a path allowed, no trailing slash. */
+    public function picturesBaseUrl(): string
+    {
+        $url = rtrim((string) $this->get('catalog', 'pictures_base_url'), '/');
+        return preg_match('#^https?://[^/\s]+(/\S*)?$#', $url) ? $url : (string) self::DEFAULTS['catalog']['pictures_base_url'];
     }
 
     /** The minimum pause between two requests to one host, in milliseconds. */

@@ -21,7 +21,8 @@ more) are planned, see below.
 ## What it does today
 
 - **Add a set with the + button.** Type the number from the box and press *Download*: Studstash
-  fetches the PDF instructions, thumbnails and a product picture, while the page stays locked so
+  fetches the PDF instructions, thumbnails and a picture of the built set (from the local catalog
+  when it has one, else from lego.com, the box only as a last resort), while the page stays locked so
   nothing else happens in between; the new set is then highlighted in the grid. Several numbers,
   separated by spaces or commas, work too. If a number is wrong or not found, the box says so in
   plain words and keeps what you typed.
@@ -45,6 +46,12 @@ more) are planned, see below.
   needs HTTPS, so put a reverse proxy in front for phones; see [docs/pwa.md](docs/pwa.md). Everything else works over plain http on your home network
   (a CI test opens the app on an insecure address, not only on localhost).
 - **Browse and search.** A grid of cards with live search by number or name.
+- **Pictures of a set.** The set page shows every picture of a set: the main one (a picture of the
+  built set, credited when it is Rebrickable's) and the others, such as the box. A *LEGO shop page*
+  button opens the set in LEGO's shop in a new tab. In advanced mode you can make any picture the main
+  picture (Studstash never changes that choice again), add pictures by choosing, dropping or pasting
+  them (for example a picture copied from the shop page), and replace the shop address with the full
+  one you ended up on.
 - **Rename a set** (saved in `name.txt`) and **mark it as sold** (saved in `sold.txt`). Sold sets
   are hidden unless you switch on *Show sold sets*.
 - **Parts library** (*Parts* page): every part of the sets you own and have not sold, counted per
@@ -229,6 +236,7 @@ The local catalog is configured in `config.json` in the data folder (section `ca
 | `refresh_days` | `0` | Update the catalog automatically every this many days; `0` only when you press *Update catalog* |
 | `backfill` | `true` | Fill in year, theme and piece count of sets from the catalog |
 | `base_url` | `https://cdn.rebrickable.com/media/downloads` | Where the CSV dumps come from |
+| `pictures_base_url` | `https://cdn.rebrickable.com/media/sets` | Where the set picture of a set the catalog does not list yet is looked for (`<number>-<variant>.jpg`, #217) |
 
 The catalog takes about 18 MB to download and about 200 MB on disk (`catalog/rebrickable/`).
 

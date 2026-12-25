@@ -38,7 +38,7 @@ final class Backfill
         $chain = SourceChain::fromConfig($config, $http, $log) ?? new SourceChain([], $log);
         return new self(
             $library,
-            new Downloader($library, $chain, $http, $log, $catalog),
+            new Downloader($library, $chain, $http, $log, $catalog, $config->legoLocale(), $config->picturesBaseUrl()),
             $catalog,
             $log,
             max(0, (int) $config->get('backfill', 'delay_ms')),

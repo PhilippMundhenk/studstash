@@ -22,11 +22,29 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Pictures of new LEGO sets (#217): the main picture is a picture of the built set again, not the box that lego.com's
+  new page (#211) shows. Order: the Rebrickable catalog's set picture (`img_url` of `sets.csv`, fetched once per set
+  and kept, Rebrickable ToS §5.2; for a set the catalog does not list yet at `catalog.pictures_base_url`), then a set
+  picture from lego.com, then the box. The box stays as a second picture. The catalog's `.jpg` pictures that are really
+  (transparent) PNGs are stored as `.png`, so their card copies sit on white. Booklet covers come from lego.com's
+  `/products/pdf/<set>/<id>.png` address derived from each PDF (a 404 means no cover and the "PDF" placeholder stays),
+  also when the page lists the box instead. Rendering the PDF's first page with poppler-utils was dropped: it would
+  add about 13 MB (installed) to the image. The set page no longer says "New instructions arrived on …"; the card
+  keeps its "New instructions" badge.
 - A Playwright project runs the main flows on an insecure origin (`http://studstash.test`, mapped by Chromium's `--host-resolver-rules`), so plain http on a LAN address stays covered (#196).
 - CI runs PHPUnit, the Playwright suite (4 shards) and the screenshots as parallel jobs with cached dev image and dependencies; the gates are unchanged (#198).
 - BrickLink part-number lookups are batched (`part_nums=`), strictly respect 429 and send the key only in the header (#194).
 
 ### Added
+
+- The set page shows all pictures of a set (#217), credits Rebrickable's, and has a *LEGO shop page* button
+  (`shop_url:` in set.txt, `https://www.lego.com/<locale>/product/<number>`, opened in the browser, never fetched).
+  In advanced mode: *Use this picture as the main picture* (remembered as `image_chosen:`, never overwritten by a
+  download or the migration), *Add pictures* by choosing, dropping or pasting JPEG and PNG files (also on plain http;
+  `added_picture:` lines), and the shop address can be replaced with the full one. A migration on the first run after
+  the update (bin/backfill.php, logged per set, safe to run again, `<data>/picture-migration.tsv`) gives every LEGO set
+  its shop link, fetches the missing booklet covers and gives sets whose main picture is or may be a box picture the
+  Rebrickable set picture; hand-made choices stay.
 
 - Sets without instructions are checked again automatically (#212): daily for 14 days after the first failed lookup,
   then weekly until 90 days, then monthly (`recheck.*` in config.json), at most once a day per set through the download

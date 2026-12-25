@@ -15,6 +15,5 @@
   "setpage.in_library": "在零件库中显示",
   "setpage.minifig": "人仔",
   "setpage.spare": "备用",
-  "setpage.new_instructions": "%s 收到了新说明书。",
   "setpage.no_cobi_manuals": "COBI 目前不在网上提供拼装说明书。如果你有 PDF 或说明书照片，请手动添加：点 +，再选“手动添加”，品牌 COBI，编号 %s。"
 }

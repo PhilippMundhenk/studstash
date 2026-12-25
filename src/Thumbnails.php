@@ -42,6 +42,12 @@ final class Thumbnails
                 $made += self::make($dir, $cover, self::COVER);
             }
         }
+        // the other pictures of the set page's gallery (#217)
+        foreach (SetPictures::gallery($files, $main) as $picture) {
+            if ($picture !== $main) {
+                $made += self::make($dir, $picture, self::COVER);
+            }
+        }
         return $made;
     }
 

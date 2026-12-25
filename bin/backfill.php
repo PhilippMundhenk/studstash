@@ -16,6 +16,7 @@ use Studstash\Config;
 use Studstash\Elements;
 use Studstash\Log;
 use Studstash\LooseMinifigs;
+use Studstash\PictureMigration;
 
 set_time_limit(0);
 $args = array_slice($argv, 1);
@@ -36,6 +37,9 @@ $log = new Log($config->logFile());
 Elements::run($config->dataDir, new Catalog($config->dataDir), $log);
 // figures saved with the old example number of the form field become the person's own figures (#143)
 (new LooseMinifigs($config->dataDir, new Catalog($config->dataDir)))->clearPlaceholderNumbers();
+// the pictures migration of #217 (shop links, booklet covers, the set picture instead of the box):
+// once per set, on the first run after the update, whatever backfill.enabled says
+PictureMigration::fromConfig($config, $log)->run();
 if ($auto && !$config->get('backfill', 'enabled')) {
     $log->line('backfill', 'switched off (backfill.enabled in config.json), not started');
     exit(0);

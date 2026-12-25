@@ -101,6 +101,25 @@ inventories and minifigures for owned sets, the admin page with progress and a "
 broken folders, running through the persistent download queue, a run after each catalog refresh
 (call `bin/backfill.php`), theme from `themes.csv`.
 
+## Pictures migration (#217)
+
+`bin/backfill.php` first runs `PictureMigration` (whatever `backfill.enabled` says), once per LEGO set, logged per
+set (`[lego/71829] migration (#217): shop link added; cover of 6556879.pdf fetched; main picture 71829_Box1_v29.png
+(the name contains 'box') -> Rebrickable set picture catalog-image.png, 71829_Box1_v29.png kept as a second picture`)
+and remembered in `<data>/picture-migration.tsv` (`id`, `status`, `date`, `attempts`, `note`), so a second run asks
+nobody:
+
+1. a missing `shop_url` is added (no request);
+2. a booklet `<id>.pdf` without a cover gets `<id>.png` from lego.com's `/products/pdf/<set>/<id>.png` (a 404 is
+   noted, not retried);
+3. a main picture that is a box picture, or whose name says nothing (`a1b2c3.png`: it may be a box), is replaced by
+   the Rebrickable catalog's set picture when the catalog has one (the old picture stays in the gallery); without a
+   catalog picture nothing changes. Pictures of the built set (`*_Prod*`, `*WEB_PRI*`, the catalog's), pictures
+   added by hand and a main picture chosen by hand (`image_chosen:`) are never touched.
+
+A network error is tried again at the next run, three times at most. Between sets that needed a request it pauses
+`backfill.delay_ms`.
+
 ## Variants
 
 lego.com and the scan archive only know the bare number, so `6080-2` is looked up as `6080`.
@@ -143,6 +162,25 @@ already complete is not looked up again unless the user asks.
   so the chain goes on.
 - robots.txt does not disallow `/service/`. The product pages (`/product/<n>`) sit behind a
   Cloudflare challenge and are not used.
+- **Booklet covers (checked 2026-12-25, #217):** a booklet's cover is at
+  `https://imageresizer.prod.dbix.i.lego.com/products/pdf/<set>/<id>.png`, the id of its PDF, also when the page
+  does not list it (71829's and 42652's pages give the box as `coverImage`; their `/products/pdf/` addresses answer
+  200 image/png). Studstash derives that address from each `pdfUrl` when the page lists no cover of its own (or the
+  box); a 404 means the booklet has no cover and the "PDF" placeholder stays, without counting as a failed download.
+  The migration below fetches the missing covers of booklets stored earlier from the same address. Rendering the
+  PDF's first page instead (poppler-utils) was dropped: it would add about 13 MB installed to the image (poppler,
+  nss, cairo, fontconfig and others, computed from Alpine 3.25's package index).
+- **Set pictures (#217):** the page's `setImage` and `coverImage` are both the box picture, and the old
+  `product.img.pri/<set>_Prod.jpg` address answers 404 (also for old sets such as 21103). The set photos are only on
+  the shop page, which answers automated requests with a bot challenge (403 "Just a moment..."), so Studstash does
+  not fetch it and does not try to get around it. The main picture is the Rebrickable catalog's set picture (see
+  "Rebrickable's set pictures" below), then a set picture from lego.com, and the box only when there is no other.
+  A box picture is told by its name or address (`box` in any case, such as `71829_Box1_v29.png`) or by
+  `image_source: lego.com box` in set.txt.
+- **The shop page is a link (#217):** every LEGO set gets `shop_url: https://www.lego.com/<locale>/product/<number>`
+  (lego.com redirects a browser to the full product address). The set page's *LEGO shop page* button opens it in a
+  new tab; the person can replace it with the full address and add pictures from it by hand (choose, drop or paste).
+  Studstash never requests it.
 
 ### archive.org
 
@@ -262,10 +300,19 @@ month and opens the issue "COBI manuals may be back" (one, assigned to the owner
     the data is sourced from Rebrickable is appreciated (the footer and pages say so). **So nothing here calls or
     stores MOC data.**
   - §5.2 Images: hotlinking with a local cache is allowed; no automated bulk downloading of images except the
-    LDraw-rendered parts images offered on the Downloads page; no MOC images. Studstash fetches a part or set
-    picture only when a page shows it (`part-image.php`, then cached in `cache/`); nothing prefetches pictures
-    (queue, backfill, catalog refresh and thumbnails never do; `tests/php/NoScrapingTest.php` checks that
-    `PartImages` is only used by that endpoint).
+    LDraw-rendered parts images offered on the Downloads page; no MOC images. Studstash fetches a part picture only
+    when a page shows it (`part-image.php`, then cached in `cache/`); nothing prefetches part pictures (queue,
+    backfill, catalog refresh and thumbnails never do; `tests/php/NoScrapingTest.php` checks that `PartImages` is
+    only used by that endpoint).
+  - **Rebrickable's set pictures (#217).** These terms were recorded on 2026-12-08 from the text the maintainer
+    pasted; on 2026-12-25 the terms page answered an automated read with HTTP 402, so they were not read again and
+    the wording above is the one of 2026-12-08. Studstash fetches **one set picture per set the person owns**, when
+    the set is added (the download the person asked for) and once by the migration above for sets added before,
+    and keeps it in the set's folder as `catalog-image.png`/`.jpg` (the local cache; never fetched again while it is
+    there). The address is the catalog's `img_url` (`sets.csv`, on `cdn.rebrickable.com`); only for a set the
+    installed catalog does not list yet (a brand-new set until the daily download has it) it is
+    `<catalog.pictures_base_url>/<number>-<variant>.jpg`, and a 404 there is no error. No pictures of sets the person
+    does not own, no MOC images, nothing in bulk. The set page credits it ("Picture: Rebrickable", linked).
   - §5.3 No other automation than the API and the Downloads page (the CSV dumps, at most once a day, see above).
   - §5.4 No Rebrickable content for AI training. Brickognize (photo suggestions) receives only the user's own
     photo crops, never Rebrickable data.
@@ -391,6 +438,10 @@ What Studstash does about it:
 | LDraw OMR, automated (`/omr/sets`, `downloadModel`, `/webgl/omr/`; #42 until #203) | no API, no archive and no download address for programs; the only way is the site's internal UI protocol, which LDraw.org has not offered (read 2026-12-10, above). Its models are imported by hand |
 
 ## Configuration
+
+The catalog's set pictures (#217) are looked for at `catalog.pictures_base_url` (default
+`https://cdn.rebrickable.com/media/sets`, env `STUDSTASH_CATALOG_PICTURES_BASE_URL`; the tests point it at the
+simulator) for sets the catalog does not list yet.
 
 ```json
 "http": { "timeout": 30, "delay_ms": 1000 },

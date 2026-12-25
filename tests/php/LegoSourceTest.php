@@ -145,16 +145,42 @@ final class LegoSourceTest extends TestCase
         $this->assertSame('6000322.png', $found->fileNames["$sim/products/pdf/10032/6000322.png"]);
         $this->assertTrue($found->hasInstructions());
 
-        // the only cover is the set's picture: it stays the picture and is fetched once
+        $this->assertSame([], $found->optional, 'covers the page lists are no guesses');
+
+        // the only cover is the set's picture (71829, #217): it stays the picture, the booklet's own
+        // cover is asked for at the address derived from its PDF and may not exist
         $tree = $source->lookup(SetId::parse('10031'));
-        $this->assertSame(["$sim/pdf/10031/6000311.pdf", "$sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10031/1/10031_Box1_v29.png"], $tree->assets);
-        $this->assertSame([], $tree->fileNames);
+        $this->assertSame(["$sim/pdf/10031/6000311.pdf", "$sim/products/pdf/10031/6000311.png", "$sim/legocdn/live/cdn/cs/catalog/assets/blt0000sim10031/1/10031_Box1_v29.png"], $tree->assets);
+        $this->assertSame(["$sim/products/pdf/10031/6000311.png" => '6000311.png'], $tree->fileNames);
+        $this->assertSame(["$sim/products/pdf/10031/6000311.png"], $tree->optional);
         $this->assertSame([], $tree->extras);
 
         $empty = $source->lookup(SetId::parse('10033'));
         $this->assertSame('Json Without Booklets', $empty->name);
         $this->assertSame([], $empty->assets);
         $this->assertFalse($empty->hasInstructions());
+    }
+
+    public function testTheCoverAddressIsDerivedFromThePdf(): void
+    {
+        // the real CDN: PDFs on assets.prod…, covers on imageresizer.prod… (#217)
+        $this->assertSame('https://imageresizer.prod.dbix.i.lego.com/products/pdf/71829/6556879.png', LegoSource::coverUrl('https://assets.prod.dbix.i.lego.com/pdf/71829/6556879.pdf'));
+        $this->assertSame('http://127.0.0.1:8866/products/pdf/42652/6554535.png', LegoSource::coverUrl('http://127.0.0.1:8866/pdf/42652/6554535.pdf'));
+        foreach (['https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6000001.pdf', 'https://assets.prod.dbix.i.lego.com/pdf/x/1.pdf', 'not a url', '/pdf/1/2.pdf'] as $other) {
+            $this->assertNull(LegoSource::coverUrl($other), $other);
+        }
+        // a booklet already stored: from its file name, for the real lego.com or the simulator
+        $this->assertSame('https://imageresizer.prod.dbix.i.lego.com/products/pdf/71829/6556879.png', LegoSource::storedCoverUrl('71829', '6556879.pdf', 'https://www.lego.com'));
+        $this->assertSame('http://sim:1/products/pdf/42652/6554535.png', LegoSource::storedCoverUrl('42652', '6554535.pdf', 'http://sim:1/'));
+        $this->assertNull(LegoSource::storedCoverUrl('42652', 'scans.pdf', 'https://www.lego.com'));
+        $this->assertNull(LegoSource::storedCoverUrl('my-build', '1.pdf', 'https://www.lego.com'));
+    }
+
+    public function testTheShopPageOfASet(): void
+    {
+        $this->assertSame('https://www.lego.com/de-de/product/71829', LegoSource::shopUrl(SetId::parse('71829-1'), 'de-de'));
+        $this->assertSame('https://www.lego.com/en-gb/product/21103', LegoSource::shopUrl(SetId::parse('21103'), 'en-gb'));
+        $this->assertSame('https://www.lego.com/de-de/product/21103', LegoSource::shopUrl(SetId::parse('21103'), '../x'));
     }
 
     public function testLookupAgainstTheSimulator(): void

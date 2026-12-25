@@ -107,7 +107,7 @@ final class SourceChain implements Source
         if ($partial === null) {
             throw new SourceException('no source knows this set (' . implode('; ', $tried) . ')');
         }
-        return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried, $partial->fileNames);
+        return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried, $partial->fileNames, [], $partial->optional);
     }
 
     /**
@@ -138,6 +138,7 @@ final class SourceChain implements Source
             $tried,
             $found->fileNames + ($partial?->fileNames ?? []),
             $found->extras,
+            $found->optional,
         );
     }
 }

@@ -34,6 +34,7 @@
   "settings.catalog.base_url": "目录下载地址",
   "settings.catalog.refresh_days": "目录更新间隔（天，0 = 仅手动）",
   "settings.catalog.backfill": "从目录补全年份、主题和块数",
+  "settings.catalog.pictures_base_url": "目录套装图片的地址（用于目录中尚未收录的套装）",
   "settings.pin_none": "未设置 PIN：任何人都可以切换到高级模式。",
   "settings.pin_set": "已设置 PIN：高级模式需要输入。修改后其他浏览器会回到简单模式。",
   "settings.pin_env": "PIN 由容器环境变量（STUDSTASH_ADMIN_PIN）设置，不能在此修改。",
