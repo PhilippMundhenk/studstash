@@ -84,6 +84,7 @@
 .set-picture-box { margin: 0; display: grid; gap: 4px; }
 .set-picture-credit { color: var(--muted); font-size: 13px; }
 .set-shop { margin: 8px 0 0; }
+.set-shop .btn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 .set-gallery { margin: 0 0 24px; }
 .picture-list {
   display: grid;
