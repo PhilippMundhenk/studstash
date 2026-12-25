@@ -39,6 +39,32 @@ final class IntegrationTest extends TestCase
         }
     }
 
+    public function testLinkAddress(): void
+    {
+        file_put_contents("{$this->dir}/config.json", json_encode(['integrations' => ['studbench_origins' => ['http://a.lan:1', 'http://b.lan:2'], 'studbench_url' => 'HTTPS://Bench.Example.org/']]));
+        $integration = Integration::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => $this->dir]));
+        $this->assertSame('https://bench.example.org', $integration->studbench(), 'links use studbench_url');
+        $this->assertTrue($integration->allowed('https://bench.example.org'), 'its origin is allowed automatically');
+        $this->assertTrue($integration->allowed('http://a.lan:1'));
+        file_put_contents("{$this->dir}/config.json", json_encode(['integrations' => ['studbench_origins' => ['http://a.lan:1'], 'studbench_url' => 'http://a.lan:1']]));
+        $same = Integration::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => $this->dir]));
+        $this->assertSame('http://a.lan:1', $same->studbench());
+        $this->assertTrue($same->allowed('http://a.lan:1'));
+        file_put_contents("{$this->dir}/config.json", json_encode(['integrations' => ['studbench_url' => 'http://only.lan:9']]));
+        $only = Integration::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => $this->dir]));
+        $this->assertTrue($only->enabled(), 'the address alone connects');
+        $this->assertSame('http://only.lan:9', $only->studbench());
+        file_put_contents("{$this->dir}/config.json", json_encode(['integrations' => ['studbench_origins' => ['http://a.lan:1'], 'studbench_url' => 'nonsense']]));
+        $this->assertSame('http://a.lan:1', Integration::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => $this->dir]))->studbench(), 'fallback: the first origin');
+    }
+
+    public function testLinkAddressFromEnvironment(): void
+    {
+        $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_INTEGRATIONS_STUDBENCH_URL' => 'http://env.lan:5']);
+        $this->assertTrue($config->overridden('integrations', 'studbench_url'), 'shown read-only on the settings page');
+        $this->assertSame('http://env.lan:5', Integration::fromConfig($config)->studbench());
+    }
+
     public function testEnvironmentListsOrigins(): void
     {
         $config = Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_INTEGRATIONS_STUDBENCH_ORIGINS' => 'http://a.lan:1, http://b.lan:2 ,']);

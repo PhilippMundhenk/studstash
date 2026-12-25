@@ -28,6 +28,15 @@ test('settings are saved at once and checked', async ({ page }) => {
   await url.fill('https://example.org/downloads/');
   await url.press('Tab');
   await expect(url).toHaveValue('https://example.org/downloads');
+  // the address links to Studbench open (#219): checked, saved, normalized
+  const bench = page.locator('#setting-integrations-studbench_url');
+  await bench.fill('bench.lan');
+  await bench.press('Tab');
+  await expect(bench.locator('xpath=..').locator('.form-status')).toContainText('Must be a web address');
+  await bench.fill('HTTP://192.168.1.20:8080/');
+  await bench.press('Tab');
+  await expect(bench).toHaveValue('http://192.168.1.20:8080');
+  expect(config().integrations.studbench_url).toBe('http://192.168.1.20:8080');
   // what the container sets cannot be changed here
   await expect(page.locator('#setting-log-file')).toHaveAttribute('readonly', '');
   // the network fails

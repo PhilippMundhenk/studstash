@@ -50,12 +50,24 @@ final class SettingsApi
             is_bool($default) => in_array($value, ['0', '1'], true) ? [true, $value === '1'] : [false, 'Must be on or off'],
             is_int($default) => preg_match('/^[0-9]{1,7}$/', $value) ? [true, (int) $value] : [false, 'Must be a whole number'],
             str_ends_with($key, 'base_url') => preg_match('#^https?://[^\s/]+(/\S*)?$#', $value) ? [true, rtrim($value, '/')] : [false, 'Must be a web address (http:// or https://)'],
+            "$section.$key" === 'integrations.studbench_url' => self::address($value),
             is_array($default) => self::origins($value),
             "$section.$key" === 'integrations.studbench_token' => preg_match('/^[A-Za-z0-9._~-]{0,128}$/', $value) ? [true, $value] : [false, 'A token has letters, digits and . _ ~ - only'],
             "$section.$key" === 'rebrickable.api_key' => preg_match('/^[A-Za-z0-9]{0,64}$/', $value) ? [true, $value] : [false, 'An API key has letters and digits only'],
             $key === 'locale' => preg_match('/^[a-z]{2}-[a-z]{2}$/', strtolower($value)) ? [true, strtolower($value)] : [false, 'Must look like de-de or en-us'],
             default => [true, mb_substr($value, 0, 300)],
         };
+    }
+
+    /**
+     * The address Studbench links open (#219): empty, or http(s) with host and optional port, no path.
+     *
+     * @return array{0: bool, 1: mixed}
+     */
+    private static function address(string $value): array
+    {
+        $normal = $value === '' ? '' : Integration::normalize($value);
+        return $normal === null ? [false, 'Must be a web address like http://192.168.1.20:8080 (http:// or https://, no path)'] : [true, $normal];
     }
 
     /**

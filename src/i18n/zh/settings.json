@@ -54,6 +54,8 @@
   "settings.section.integrations": "通过地址连接 Studbench",
   "settings.integrations.studbench_origins": "可以使用 Studstash 的地址",
   "settings.integrations.studbench_origins.help": "Studbench 的地址(例如 http://192.168.1.20:8080),用逗号分隔。留空:Studbench 无法通过地址连接。从那里只能下载零件清单和导入 MOC。",
+  "settings.integrations.studbench_url": "指向 Studbench 的链接地址",
+  "settings.integrations.studbench_url.help": "指向 Studbench 的链接所打开的地址(例如允许多个地址时使用公开的 https:// 地址)。留空:使用上面的第一个地址。该地址会自动被允许。",
   "settings.integrations.studbench_token": "集成令牌",
   "settings.integrations.studbench_token.help": "Studbench 在此保存 MOC 时发送的密码。不会再次显示;请在 Studbench 中填入相同的内容。",
   "settings.section.omr": "官方套装的模型（LDraw）",
