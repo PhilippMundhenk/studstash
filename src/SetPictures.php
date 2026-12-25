@@ -192,6 +192,7 @@ final class SetPictures
             }
             $files[] = $target;
             $added[] = $target;
+            $n++;
         }
         $error = $library->change($rawId, function (Meta $meta) use ($added, $files, $id): void {
             $meta->setAll('added_picture', array_values(array_unique([...$meta->all('added_picture'), ...$added])));

@@ -20,7 +20,7 @@ test('two copies of a set count twice in the parts library', async ({ page }) =>
   await expect(page.locator('#counted')).toHaveText('Per copy; the parts library counts them 1 times.');
   await expect(page.locator('.part-row')).toHaveCount(1);
   await page.locator('#quantity').fill('2');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#quantity-status')).toHaveText('Saved: 2 copies.');
   await expect(page.locator('#counted')).toHaveText('Per copy; the parts library counts them 2 times.');
   expect(readData('sets/lego/30640/set.txt')).toContain('quantity: 2\n');
@@ -37,12 +37,12 @@ test('errors while saving are shown', async ({ page }) => {
   await page.goto('/set.php?id=lego/7696');
   await expect(page.locator('.empty')).toContainText('No parts list yet');
   await page.route(/action=quantity/, (route) => route.fulfill({ status: 400, json: { ok: false, error: 'Quantity must be a whole number from 1 to 999' } }));
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#quantity-status')).toHaveText('Could not save: Quantity must be a whole number from 1 to 999');
   await expect(page.locator('#quantity-status')).toHaveClass(/err/);
   await page.unroute(/action=quantity/);
   await page.route(/action=quantity/, (route) => route.abort());
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#quantity-status')).toHaveText(/^Network error/);
   // the server refuses what the form would not send
   const res = await page.request.post('/api.php?action=quantity', { headers: API_HEADERS, form: { set_id: 'lego/7696', quantity: '0' } });

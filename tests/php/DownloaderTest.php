@@ -414,7 +414,7 @@ final class DownloaderTest extends TestCase
         $this->file('sets/lego/6083/a.pdf', '%PDF');
         $r = $this->downloader()->download(SetId::parse('6083'));
         $this->assertFalse($r['no_instructions']);
-        $this->assertSame("name: Mine\nsource: manual\ninstruction: a.pdf\nid: lego/6083\nbrand: lego\nnumber: 6083\nadded: " . gmdate('Y-m-d') . "\nupdated: " . gmdate('Y-m-d') . "\n", $this->setTxt('lego/6083'));
+        $this->assertSame("name: Mine\nsource: manual\ninstruction: a.pdf\nid: lego/6083\nbrand: lego\nnumber: 6083\nshop_url: https://www.lego.com/de-de/product/6083\nadded: " . gmdate('Y-m-d') . "\nupdated: " . gmdate('Y-m-d') . "\n", $this->setTxt('lego/6083'));
     }
 
     public function testFileNamesAreSafeAndUnique(): void
