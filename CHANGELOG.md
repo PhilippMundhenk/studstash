@@ -37,6 +37,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `integrations.studbench_url` (#219): the address *Open in Studbench* links open, editable on the settings page (read-only
+  when `STUDSTASH_INTEGRATIONS_STUDBENCH_URL` is set); empty falls back to the first allowed address, and its origin is allowed automatically.
 - The set page shows all pictures of a set (#217), credits Rebrickable's, and has a *LEGO shop page* button
   (`shop_url:` in set.txt, `https://www.lego.com/<locale>/product/<number>`, opened in the browser, never fetched).
   In advanced mode: *Use this picture as the main picture* (remembered as `image_chosen:`, never overwritten by a

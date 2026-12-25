@@ -68,8 +68,8 @@ final class Config
         // the crops the user sends go to Brickognize, one request per delay_ms at most
         'photo_parts' => ['enabled' => false, 'base_url' => 'https://api.brickognize.com', 'timeout' => 20, 'delay_ms' => 1000],
         // Studbench by URL (#197, docs/adr/0008): origins (http://host:port, exact) that may read the parts export and
-        // send a MOC parts list; empty = off. The token is a secret that the import needs (env: comma-separated list)
-        'integrations' => ['studbench_origins' => [], 'studbench_token' => ''],
+        // send a MOC parts list; empty = off. studbench_url (#219) is the address the links open (empty = the first origin). The token is a secret that the import needs (env: comma-separated list)
+        'integrations' => ['studbench_origins' => [], 'studbench_url' => '', 'studbench_token' => ''],
     ];
 
     /** Environment names of earlier versions, used when STUDSTASH_<SECTION>_<KEY> is not set. */

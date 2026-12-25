@@ -54,6 +54,8 @@
   "settings.section.integrations": "पते से Studbench",
   "settings.integrations.studbench_origins": "जो पते Studstash का उपयोग कर सकते हैं",
   "settings.integrations.studbench_origins.help": "Studbench के पते (जैसे http://192.168.1.20:8080), अल्पविराम से अलग। खाली: Studbench पते से नहीं जुड़ सकता। वहाँ से केवल पुर्ज़ों की सूची का डाउनलोड और MOC आयात इस्तेमाल हो सकता है।",
+  "settings.integrations.studbench_url": "Studbench के लिंक का पता",
+  "settings.integrations.studbench_url.help": "वह पता जो Studbench के लिंक खोलते हैं (जैसे कई पते अनुमत हों तो सार्वजनिक https:// वाला)। खाली: ऊपर का पहला पता। यह पता अपने आप अनुमत हो जाता है।",
   "settings.integrations.studbench_token": "इंटीग्रेशन टोकन",
   "settings.integrations.studbench_token.help": "वह पासवर्ड जो Studbench यहाँ MOC सहेजते समय भेजता है। दोबारा नहीं दिखाया जाता; Studbench में भी यही डालें।",
   "settings.section.omr": "आधिकारिक सेटों के मॉडल (LDraw)",

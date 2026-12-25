@@ -16,9 +16,15 @@ final class Integration
     /** The header that carries the integration token. */
     public const TOKEN_HEADER = 'HTTP_X_STUDSTASH_TOKEN';
 
-    /** @param list<string> $origins normalized, see normalize() */
-    public function __construct(private readonly array $origins, private readonly string $token)
+    /**
+     * @param list<string> $origins normalized, see normalize()
+     * @param string $url the address links open (#219), normalized or ''; its origin is allowed too
+     */
+    public function __construct(private array $origins, private readonly string $token, private readonly string $url = '')
     {
+        if ($url !== '' && !in_array($url, $origins, true)) {
+            $this->origins[] = $url;
+        }
     }
 
     public static function fromConfig(Config $config): self
@@ -30,7 +36,8 @@ final class Integration
                 $origins[] = $normal;
             }
         }
-        return new self(array_values(array_unique($origins)), trim((string) $config->get('integrations', 'studbench_token')));
+        $url = self::normalize((string) $config->get('integrations', 'studbench_url')) ?? '';
+        return new self(array_values(array_unique($origins)), trim((string) $config->get('integrations', 'studbench_token')), $url);
     }
 
     /** An origin as browsers send it (scheme://host[:port], lower case, no path), or null when it is not one. */
@@ -40,10 +47,10 @@ final class Integration
         return preg_match('#^https?://[a-z0-9.\-\[\]:]+$#', $origin) === 1 ? $origin : null;
     }
 
-    /** The first allowed Studbench address, '' when Studbench is not connected: "Open in Studbench" links there (#203). */
+    /** The address links to Studbench open (#203, #219): studbench_url, else the first allowed one; '' when not connected. */
     public function studbench(): string
     {
-        return $this->origins[0] ?? '';
+        return $this->url !== '' ? $this->url : ($this->origins[0] ?? '');
     }
 
     public function enabled(): bool

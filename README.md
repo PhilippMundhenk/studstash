@@ -287,6 +287,7 @@ Only your own data moves, between your own two apps; nothing is fetched from oth
 | Key | Default | Purpose |
 |---|---|---|
 | `studbench_origins` | `[]` | Addresses of Studbench, exactly as the browser shows them (`http://192.168.1.20:8080`; in the environment, separated by commas). Empty: off |
+| `studbench_url` | `""` | The address the links to Studbench (*Open in Studbench*) open, for example the public `https://` one when several are allowed. Editable on the settings page (shown read-only when `STUDSTASH_INTEGRATIONS_STUDBENCH_URL` sets it). Its address is allowed automatically. Empty: the first of `studbench_origins` |
 | `studbench_token` | `""` | A password that Studbench sends with the MOC import. Never shown again, logged or put in backups |
 
 Allowed addresses may read `parts-export.php` (`format=json` gives `part`, `color`, `quantity`, `missing`; `tag=`

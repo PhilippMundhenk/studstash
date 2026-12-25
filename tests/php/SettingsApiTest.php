@@ -55,6 +55,17 @@ final class SettingsApiTest extends TestCase
         $this->assertSame(400, $this->post('set', ['section' => 'integrations', 'key' => 'studbench_token', 'value' => 'has space'])->status);
     }
 
+    public function testStudbenchLinkAddress(): void
+    {
+        $r = $this->post('set', ['section' => 'integrations', 'key' => 'studbench_url', 'value' => 'HTTPS://Bench.Example.org/']);
+        $this->assertSame(['ok' => true, 'value' => 'https://bench.example.org'], $r->data());
+        $this->assertSame('https://bench.example.org', $this->config()['integrations']['studbench_url']);
+        $this->assertSame(['ok' => true, 'value' => ''], $this->post('set', ['section' => 'integrations', 'key' => 'studbench_url', 'value' => ''])->data());
+        foreach (['ftp://x.lan', 'http://x.lan/path', 'bench'] as $bad) {
+            $this->assertSame(400, $this->post('set', ['section' => 'integrations', 'key' => 'studbench_url', 'value' => $bad])->status, $bad);
+        }
+    }
+
     public function testRefusals(): void
     {
         foreach ([
