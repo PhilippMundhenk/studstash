@@ -15,6 +15,5 @@
   "setpage.in_library": "Voir dans la bibliothèque de pièces",
   "setpage.minifig": "Minifigurine",
   "setpage.spare": "rechange",
-  "setpage.new_instructions": "De nouvelles instructions sont arrivées le %s.",
   "setpage.no_cobi_manuals": "COBI ne propose pas d’instructions en ligne pour le moment. Si vous avez le PDF ou des photos du livret, ajoutez-les à la main : + puis « Ajouter à la main », marque COBI, numéro %s."
 }

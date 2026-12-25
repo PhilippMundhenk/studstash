@@ -35,7 +35,7 @@ final class QueueWorkerTest extends TestCase
         return Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
             'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log",
-            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(),
+            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0',
             'STUDSTASH_HTTP_TIMEOUT' => '5',
             'STUDSTASH_HTTP_DELAY_MS' => '0',
@@ -152,7 +152,7 @@ final class QueueWorkerTest extends TestCase
     {
         $this->file('sets/lego/10002/set.txt', "name: Tiny Car\n");
         $this->file('sets/lego/99999/set.txt', "name: Unknown\n");
-        $backfill = Backfill::fromConfig(Config::load(['STUDSTASH_QUEUE_AUTOSTART' => '0', 'STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']), $this->log);
+        $backfill = Backfill::fromConfig(Config::load(['STUDSTASH_QUEUE_AUTOSTART' => '0', 'STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets', 'STUDSTASH_SOURCES_ARCHIVE_ORG' => '0', 'STUDSTASH_HTTP_DELAY_MS' => '0', 'STUDSTASH_BACKFILL_DELAY_MS' => '0']), $this->log);
         $this->assertSame(2, $backfill->run()['checked']);
         $state = new BackfillState("{$this->dir}/backfill.tsv");
         $this->assertSame(['queued', 'queued'], array_column($state->read(), 'status'));

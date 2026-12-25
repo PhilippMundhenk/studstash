@@ -34,6 +34,7 @@
   "settings.catalog.base_url": "Dirección de las descargas del catálogo",
   "settings.catalog.refresh_days": "Actualizar el catálogo cada (días, 0 = solo a petición)",
   "settings.catalog.backfill": "Completar año, tema y piezas desde el catálogo",
+  "settings.catalog.pictures_base_url": "Dirección de las imágenes de sets del catálogo (para sets que el catálogo aún no incluye)",
   "settings.pin_none": "No hay PIN: cualquiera puede cambiar al modo avanzado.",
   "settings.pin_set": "Hay un PIN: el modo avanzado lo pide. Cambiarlo devuelve los demás navegadores al modo sencillo.",
   "settings.pin_env": "El PIN lo fija el entorno del contenedor (STUDSTASH_ADMIN_PIN) y no se puede cambiar aquí.",

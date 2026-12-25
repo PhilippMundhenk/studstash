@@ -10,14 +10,18 @@ final class SetPage
     /** Keys public/js/set.js uses; they go into the page's own JSON (#set-i18n). */
     public const JS_KEYS = ['setpage.saved', 'setpage.failed', 'setpage.counted', 'status.network_error', 'missing.failed'];
 
+    /** Keys public/js/pictures.js uses (#217), in #pictures-i18n. */
+    public const PICTURE_KEYS = ['pictures.adding', 'pictures.failed', 'pictures.main_failed', 'pictures.not_a_picture', 'pictures.shop_saved', 'pictures.shop_failed', 'status.network_error'];
+
     /**
      * @param array<string, string> $cookie
      * @param bool $omr omr.enabled: link to the set's page in the LDraw OMR (#203)
      * @param string $studbench the address of Studbench when it is connected (#197), '' otherwise
      * @param bool $cobiManuals sources.cobi_manuals: off, a COBI set without instructions says why (#207)
+     * @param string $locale lego.locale, for the default LEGO shop page link (#217)
      * @return array{0: int, 1: string} HTTP status and the page
      */
-    public static function render(Library $library, Catalog $catalog, I18n $i18n, array $cookie, string $assetVersion, string $rawId, ?Mode $mode = null, ?Labels $labels = null, bool $omr = false, string $studbench = '', bool $cobiManuals = true): array
+    public static function render(Library $library, Catalog $catalog, I18n $i18n, array $cookie, string $assetVersion, string $rawId, ?Mode $mode = null, ?Labels $labels = null, bool $omr = false, string $studbench = '', bool $cobiManuals = true, string $locale = 'de-de'): array
     {
         $id = SetId::parse($rawId);
         $dir = $id === null ? null : $library->dirOf($id);
@@ -31,10 +35,15 @@ final class SetPage
             'colors' => [], 'names' => [], 'images' => [], 'adjust' => [], 'corrections' => self::correctionStrings($i18n),
             // #207: COBI offers no manuals online; a COBI set without instructions points to adding them by hand
             'noCobiManuals' => !$cobiManuals && $id?->brand === 'cobi' && $info !== null && $info['instructions'] === [],
+            'pictures' => null, 'shopUrl' => null, 'pictureCredit' => false, 'pictureStrings' => [],
             'labels' => $labels, 'catalogReady' => false, 'missing' => [], 'missingTotal' => 0, 'figImages' => [], 'binOf' => [], 'model3d' => null,
         ];
         if ($info !== null) {
             $vars['meta'] = $library->meta((string) $dir, $id);
+            self::pictures($vars, (string) $dir, $library->publicUrl((string) $dir), $info, $vars['meta'] ?? Meta::parse(''), $id, $locale);
+            foreach (self::PICTURE_KEYS as $key) {
+                $vars['pictureStrings'][$key] = $i18n->t($key);
+            }
             // the 3D models (#42, #203): nothing is fetched, the OMR is only linked to
             $vars['model3d'] = ModelPage::block($library, $id, $i18n, $omr, $studbench);
             $vars['parts'] = PartsInventory::read("$dir/parts.tsv");
@@ -70,8 +79,33 @@ final class SetPage
             $vars['missingTotal'] = array_sum($vars['missing']);
             $vars['names'] += array_map(fn (array $p): string => $p['name'], $catalog->parts(array_column($vars['adjust'], 'part')));
         }
-        $html = Page::render('set', $vars, $i18n, $cookie, $assetVersion, 'sets', array_merge(['js/set.js', 'js/picker.js', 'js/corrections.js', 'js/missing.js', 'js/ldraw.js'], self::labelScripts($labels, $mode, $cookie)), $info['title'] ?? $i18n->t('setpage.not_found'), $mode);
+        $html = Page::render('set', $vars, $i18n, $cookie, $assetVersion, 'sets', array_merge(['js/set.js', 'js/pictures.js', 'js/picker.js', 'js/corrections.js', 'js/missing.js', 'js/ldraw.js'], self::labelScripts($labels, $mode, $cookie)), $info['title'] ?? $i18n->t('setpage.not_found'), $mode);
         return [$info === null ? 404 : 200, $html];
+    }
+
+    /**
+     * The gallery, the credit of the main picture and the shop link of a set (#217).
+     *
+     * @param array<string, mixed> $vars
+     * @param array<string, mixed> $info Library::info()
+     */
+    private static function pictures(array &$vars, string $dir, string $base, array $info, Meta $meta, SetId $id, string $locale): void
+    {
+        $files = Files::list($dir);
+        $main = $info['image'] === null ? null : rawurldecode(basename((string) $info['image']));
+        $hand = $meta->all('added_picture');
+        $vars['pictures'] = array_map(fn (string $file): array => [
+            'file' => $file,
+            'url' => $base . '/' . rawurlencode($file),
+            'thumb' => Thumbnails::urls($dir, $base, $file, $file === $main ? Thumbnails::PICTURE : Thumbnails::COVER),
+            'main' => $file === $main,
+            'credit' => preg_match('/^' . SetPictures::CATALOG . '\.\w+$/', $file) ? 'rebrickable' : (in_array($file, $hand, true) ? 'hand' : null),
+        ], SetPictures::gallery($files, $main));
+        $vars['pictureCredit'] = $main !== null && preg_match('/^' . SetPictures::CATALOG . '\.\w+$/', $main) === 1;
+        if ($id->brand === 'lego') {
+            $url = (string) $meta->get('shop_url');
+            $vars['shopUrl'] = preg_match('#^https?://#i', $url) ? $url : LegoSource::shopUrl($id, $locale);
+        }
     }
 
     /**

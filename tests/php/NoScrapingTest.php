@@ -39,6 +39,8 @@ final class NoScrapingTest extends TestCase
                 $isLink = str_contains($line, 'href="https://rebrickable.com/') || str_contains($line, "'url' => \"https://rebrickable.com/sets/");
                 $allowed = $isLink
                     || str_contains($line, "'base_url' => 'https://cdn.rebrickable.com/media/downloads'")
+                    // the catalog's set pictures (#217): one per set, on demand, kept (terms 5.2)
+                    || str_contains($line, "'pictures_base_url' => 'https://cdn.rebrickable.com/media/sets'")
                     || str_contains($line, "'api_key' => '', 'base_url' => 'https://rebrickable.com'")
                     || str_contains($line, "'rebrickable.com'")
                     || str_contains($line, 'Data courtesy of Rebrickable');

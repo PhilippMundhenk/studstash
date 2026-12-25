@@ -37,6 +37,10 @@ final class Api
         private readonly ?\Closure $wake = null,
         /** checks sets without instructions again (#212); null: the action answers that it is off */
         private readonly ?Recheck $recheck = null,
+        /** the largest picture added by hand on the set page (#217), as uploads.max_mb */
+        private readonly int $pictureMaxBytes = 100 * 1048576,
+        /** lego.locale, for the default LEGO shop page link (#217) */
+        private readonly string $locale = 'de-de',
     ) {
     }
 
@@ -51,7 +55,7 @@ final class Api
         $catalog = new RebrickableSets($config->dataDir . '/catalog/rebrickable/sets.csv');
         $downloader = function (?string $only) use ($config, $http, $library, $log, $catalog): ?Downloader {
             $chain = SourceChain::fromConfig($config, $http, $log, $only);
-            return $chain === null ? null : new Downloader($library, $chain, $http, $log, $catalog);
+            return $chain === null ? null : new Downloader($library, $chain, $http, $log, $catalog, $config->legoLocale(), $config->picturesBaseUrl());
         };
         $backfill = Backfill::fromConfig($config, $log);
         $updater = CatalogUpdater::fromConfig($config, $log);
@@ -59,7 +63,7 @@ final class Api
         $recheck = $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null;
         $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue, (int) $config->get('sources', 'warn_days'), $recheck, Health::cobiProbe($config, $log));
         $wake = $config->get('queue', 'autostart') === true ? fn (): bool => Queue::spawnWorker($config->dataDir) : null;
-        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck);
+        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck, $config->uploadMaxBytes(), $config->legoLocale());
     }
 
     /** Starts bin/backfill.php in the background; nothing from the request goes into the command. */
@@ -76,7 +80,7 @@ final class Api
      * @param array<string, mixed> $files $_FILES
      */
     /** Changes that simple mode refuses on the server (#14): nothing in simple mode deletes or changes data. */
-    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck',
+    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url',
         'tag_group_add', 'tag_group_mandatory', 'tag_group_remove', 'tag_value_add', 'tag_value_rename', 'tag_value_remove'];
 
     /** The tag actions (#20); tags_set is allowed in simple mode but only ever adds a tag there. */
@@ -142,7 +146,7 @@ final class Api
         if ($action === 'mode' && $method === 'GET') {
             return Response::json(200, ['ok' => true, 'advanced' => $this->advanced($cookie), 'pin' => $this->mode?->hasPin() ?? false]);
         }
-        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', ...self::TAG_ACTIONS], true)) {
+        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url', ...self::TAG_ACTIONS], true)) {
             return Response::json(404, ['ok' => false, 'error' => 'Unknown action']);
         }
         if ($method !== 'POST') {
@@ -198,6 +202,9 @@ final class Api
             'rename' => $this->rename($id, (string) ($post['name'] ?? '')),
             'quantity' => $this->quantity($id, (string) ($post['quantity'] ?? '')),
             'add_copy' => $this->addCopy($id),
+            'main_picture' => $this->mainPicture($id, (string) ($post['file'] ?? '')),
+            'add_pictures' => $this->addPictures($id, $files),
+            'shop_url' => $this->shopUrl($id, (string) ($post['url'] ?? '')),
             default => $this->sold($id, trim((string) ($post['sold'] ?? ''))),
         };
     }
@@ -660,6 +667,43 @@ final class Api
             return Response::json(400, ['ok' => false, 'error' => "Set not found: $raw"]);
         }
         return $this->quantity($id->id(), (string) ($info['quantity'] + 1));
+    }
+
+    /** Makes one of the set's pictures its main picture, by hand (#217). */
+    private function mainPicture(string $id, string $file): Response
+    {
+        $error = SetPictures::choose($this->library, $id, $file);
+        if ($error !== null) {
+            return Response::json(400, ['ok' => false, 'error' => $error]);
+        }
+        $this->log->line('api', "set $id: main picture $file, chosen by hand");
+        return Response::json(200, ['ok' => true]);
+    }
+
+    /** Pictures added by hand on the set page (#217): uploaded, dropped or pasted. @param array<string, mixed> $files */
+    private function addPictures(string $id, array $files): Response
+    {
+        $uploads = $this->uploads($files['pictures'] ?? null);
+        if (is_string($uploads)) {
+            return Response::json(400, ['ok' => false, 'error' => $uploads]);
+        }
+        $r = SetPictures::add($this->library, $id, $uploads, $this->pictureMaxBytes);
+        if (!$r['ok']) {
+            return Response::json(400, ['ok' => false, 'error' => $r['error']]);
+        }
+        $this->log->line('api', "set $id: " . count($r['added']) . ' pictures added by hand');
+        return Response::json(200, ['ok' => true, 'added' => $r['added']]);
+    }
+
+    /** The address of the set's LEGO shop page, replaced by hand (#217). */
+    private function shopUrl(string $id, string $url): Response
+    {
+        $r = SetPictures::setShopUrl($this->library, $id, $url, $this->locale);
+        if (!$r['ok']) {
+            return Response::json(400, ['ok' => false, 'error' => $r['error']]);
+        }
+        $this->log->line('api', "set $id: LEGO shop page {$r['url']}");
+        return Response::json(200, ['ok' => true, 'url' => $r['url']]);
     }
 
     private function quantity(string $id, string $quantity): Response

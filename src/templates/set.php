@@ -17,6 +17,9 @@
  * @var bool $catalogReady whether the catalog is installed
  * @var array<string, string> $corrections strings of corrections.js
  * @var ?array<string, mixed> $model3d the 3D block (#42), ModelPage::block()
+ * @var list<array{file: string, url: string, thumb: ?array{src: string, srcset: string}, main: bool, credit: ?string}> $pictures the gallery (#217)
+ * @var ?string $shopUrl the set's LEGO shop page (#217), null for other brands
+ * @var bool $pictureCredit whether the main picture is Rebrickable's (#217)
  * @var array<string, string> $strings
  * @var ?\Studstash\Labels $labels labels (#35), null or off: no label UI
  * @var string $assetVersion
@@ -35,19 +38,24 @@
 <?php else: ?>
     <div class="set-head">
         <?php if ($set['image'] !== null): ?>
-            <img class="set-picture" src="<?= $e($set['image']) ?>" alt="">
+            <figure class="set-picture-box">
+                <img class="set-picture" src="<?= $e($set['image']) ?>" alt="">
+                <?php if (!empty($pictureCredit)): /* #217: Rebrickable's set picture */ ?>
+                <figcaption class="set-picture-credit"><?= $t('pictures.credit') ?> <a href="https://rebrickable.com/" rel="noopener noreferrer">Rebrickable</a></figcaption>
+                <?php endif; ?>
+            </figure>
         <?php endif; ?>
         <div>
             <h2 class="page-title set-title"><?= $e($set['title']) ?></h2>
             <?php $labelKind = 'set'; $labelValue = $set['id']; include __DIR__ . '/label-button.php'; /* labels (#35) */ ?>
             <p id="set-incomplete" class="set-incomplete"<?= $missingTotal === 0 ? ' hidden' : '' ?>><a href="missing.php"><?= $t('missing.incomplete', [$missingTotal]) ?></a></p>
-            <?php if (($set['new_instructions'] ?? null) !== null): /* #212 */ ?>
-            <p id="set-new-instructions" class="set-new-instructions"><?= $t('setpage.new_instructions', [\Studstash\Page::when($set['new_instructions'])]) ?></p>
-            <?php endif; ?>
             <?php if (!empty($noCobiManuals)): /* #207 */ ?>
             <p id="set-no-cobi-manuals" class="set-note"><?= $t('setpage.no_cobi_manuals', [$set['number']]) ?></p>
             <?php endif; ?>
             <p class="set-facts">#<?= $e($set['number']) ?><?php foreach (['year', 'theme', 'pieces'] as $key): if (($meta?->get($key) ?? '') !== ''): ?> · <?= $t("setpage.$key", [(string) $meta->get($key)]) ?><?php endif; endforeach; ?></p>
+            <?php if (($shopUrl ?? null) !== null): /* #217: opened in the browser, never fetched by Studstash */ ?>
+            <p class="set-shop"><a id="set-shop" class="btn" href="<?= $e($shopUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $t('pictures.shop') ?></a></p>
+            <?php endif; ?>
             <?php if ($advanced): /* changing the copies is an advanced-mode change (#14) */ ?>
             <form id="quantity-form" class="set-quantity" data-id="<?= $e($set['id']) ?>">
                 <label class="section-title" for="quantity"><?= $t('setpage.quantity_label') ?></label>
@@ -81,6 +89,51 @@
         </li>
         <?php endforeach; ?>
     </ul>
+    <?php endif; ?>
+
+    <?php if (count($pictures ?? []) > 1 || ($advanced && ($pictures ?? null) !== null)): /* the set's pictures (#217) */ ?>
+    <section id="set-gallery" class="set-gallery" data-id="<?= $e($set['id']) ?>" aria-labelledby="set-gallery-title">
+        <h3 id="set-gallery-title" class="set-parts-title"><?= $t('pictures.title') ?></h3>
+        <?php if ($pictures !== []): ?>
+        <ul class="picture-list">
+            <?php foreach ($pictures as $picture): ?>
+            <li class="picture-item<?= $picture['main'] ? ' picture-item--main' : '' ?>">
+                <span class="picture-plate"><img loading="lazy" decoding="async" src="<?= $e($picture['thumb']['src'] ?? $picture['url']) ?>"<?= isset($picture['thumb']) ? ' srcset="' . $e($picture['thumb']['srcset']) . '"' : '' ?> alt=""></span>
+                <?php if ($picture['credit'] === 'rebrickable'): ?>
+                <span class="picture-note"><?= $t('pictures.credit') ?> Rebrickable</span>
+                <?php elseif ($picture['credit'] === 'hand'): ?>
+                <span class="picture-note"><?= $t('pictures.by_hand') ?></span>
+                <?php endif; ?>
+                <?php if ($picture['main']): ?>
+                <strong class="picture-main-label"><?= $t('pictures.main') ?></strong>
+                <?php elseif ($advanced): /* #217: a choice by hand that no backfill overwrites */ ?>
+                <button class="btn btn-small picture-use" type="button" data-file="<?= $e($picture['file']) ?>"><?= $t('pictures.use_as_main') ?></button>
+                <?php endif; ?>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+        <?php if ($advanced): /* adding pictures changes data (#14) */ ?>
+        <div id="picture-drop" class="picture-drop">
+            <label class="btn" for="picture-files"><?= $t('pictures.add') ?></label>
+            <input id="picture-files" class="picture-files" type="file" accept="image/jpeg,image/png" multiple aria-describedby="picture-help">
+            <p id="picture-help" class="picture-help"><?= $t('pictures.add_help') ?></p>
+        </div>
+        <?php endif; ?>
+        <p id="picture-status" class="set-status" role="status" aria-live="polite"></p>
+        <?php if ($advanced && ($shopUrl ?? null) !== null): ?>
+        <form id="shop-form" class="set-shop-form">
+            <label class="section-title" for="shop-url"><?= $t('pictures.shop_label') ?></label>
+            <div class="set-quantity-row">
+                <input id="shop-url" name="url" type="url" maxlength="500" value="<?= $e($shopUrl) ?>" aria-describedby="shop-help">
+                <button class="btn" type="submit"><?= $t('pictures.shop_save') ?></button>
+            </div>
+            <p id="shop-help" class="picture-help"><?= $t('pictures.shop_help') ?></p>
+            <p id="shop-status" class="set-status" role="status" aria-live="polite"></p>
+        </form>
+        <?php endif; ?>
+        <script id="pictures-i18n" type="application/json"><?= json_encode($pictureStrings ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+    </section>
     <?php endif; ?>
 
     <?php include __DIR__ . '/set-model.php'; /* the 3D model (#42) */ ?>

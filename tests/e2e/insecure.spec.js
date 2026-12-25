@@ -2,7 +2,7 @@
 // no service worker, no clipboard), so every base function must work without them. Runs in the
 // "insecure-origin" project: http://studstash.test:PORT mapped to 127.0.0.1 by Chromium.
 // The fixture fails a test on any script error of the page.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test, expect, DATA, API_HEADERS, axe } from './fixtures.js';
 import { SIM_PORT, INSECURE_HOST } from '../../playwright.config.js';
@@ -94,4 +94,16 @@ test('3D models: the import by hand and the Studbench link work on plain http (#
   expect(new URL(file).hostname).toBe(INSECURE_HOST);
   await expect(page.getByRole('link', { name: 'Open in Studbench' })).toHaveAttribute('href', `${bench}/?open=${encodeURIComponent(file)}`);
   await axe(page, 'the 3D models of a set on plain http');
+});
+
+test('a picture pasted on the set page is added without the clipboard API (#217)', async ({ page }) => {
+  await page.goto('/set.php?id=lego%2F30699');
+  await page.evaluate(() => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], 'image.png', { type: 'image/png' }));
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(() => readFileSync(resolve(DATA, 'sets/lego/30699/set.txt'), 'utf8'), { timeout: 10000 }).toMatch(/^added_picture: added-/m);
+  await expect(page.locator('.picture-item')).toHaveCount(2);
 });

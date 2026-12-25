@@ -34,6 +34,7 @@
   "settings.catalog.base_url": "Adresse der Katalog-Downloads",
   "settings.catalog.refresh_days": "Katalog aktualisieren alle (Tage, 0 = nur auf Wunsch)",
   "settings.catalog.backfill": "Jahr, Thema und Teile aus dem Katalog ergänzen",
+  "settings.catalog.pictures_base_url": "Adresse der Setbilder des Katalogs (für Sets, die der Katalog noch nicht kennt)",
   "settings.pin_none": "Keine PIN gesetzt: Jeder kann in den erweiterten Modus wechseln.",
   "settings.pin_set": "Eine PIN ist gesetzt: Der erweiterte Modus fragt danach. Eine Änderung schickt alle anderen Browser zurück in den einfachen Modus.",
   "settings.pin_env": "Die PIN kommt aus der Umgebung des Containers (STUDSTASH_ADMIN_PIN) und lässt sich hier nicht ändern.",

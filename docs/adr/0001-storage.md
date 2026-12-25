@@ -110,7 +110,15 @@ migrated_from: data.json
   "Extra booklet". Folders without it show every booklet as "Booklet N", as before.
 - A thumbnail is the picture with the PDF's base name (`6308552.png`).
 - `image` names the main picture; without it the picture is found by name (`<number>_Prod*`,
-  `*Prod*`, `*WEB_PRI*`, `<number>_Box1*`).
+  `*Prod*`, `*WEB_PRI*`, `<number>_Box1*`). Since #217 `image_source` says where it came from
+  (`rebrickable`, `lego.com`, `lego.com box`, `by hand`, or the source's name) and `image_url` the
+  address it was fetched from; the Rebrickable catalog's set picture is `catalog-image.png`/`.jpg`.
+  `image_chosen: <date>` marks a main picture chosen by hand on the set page: downloads and the
+  migration never change it. `added_picture` (repeatable) names the pictures added by hand
+  (`added-<date>-<time>-<n>.png`). Every picture in the folder except booklet covers and page scans
+  shows in the set page's gallery.
+- `shop_url` (#217) is the set's LEGO shop page, `https://www.lego.com/<locale>/product/<number>` or
+  the full address the person put in; Studstash only links to it.
 - `quantity` is the number of copies owned (#29), 1 when missing. Copies of one set share one
   folder; their instructions are the same. Corrections in `parts-adjust.tsv` count once, for all copies
   together.
@@ -120,7 +128,7 @@ migrated_from: data.json
   `brickinstructions.com`, or `manual` for sets added by hand; `source_url` is the page. A set that
   no source has instructions for gets `instructions_missing: <date of the check>` instead of
   failing, and keeps its name and pictures. When instructions come later for such a set (#212),
-  `instructions_arrived: <date>` replaces it; the set shows "New instructions" for 30 days. Page scans (`scan-001.jpg`, ...) are made into
+  `instructions_arrived: <date>` replaces it; the card shows "New instructions" for 30 days. Page scans (`scan-001.jpg`, ...) are made into
   `scans.pdf` with the first page as `scans.jpg`, and `scan_pages` counts them.
 - Brands without an online catalog (most non-LEGO brands, #21) are added by hand: the add dialog
   creates the folder and `set.txt` and stores uploaded PDFs or photos of a paper booklet as

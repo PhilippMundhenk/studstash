@@ -34,6 +34,7 @@
   "settings.catalog.base_url": "Address of the catalog downloads",
   "settings.catalog.refresh_days": "Update the catalog every (days, 0 = only when asked)",
   "settings.catalog.backfill": "Fill in year, theme and pieces from the catalog",
+  "settings.catalog.pictures_base_url": "Address of the catalog's set pictures (for sets the catalog does not list yet)",
   "settings.pin_none": "No PIN is set: anyone can switch to advanced mode.",
   "settings.pin_set": "A PIN is set: advanced mode asks for it. Changing it sends every other browser back to simple mode.",
   "settings.pin_env": "The PIN is set by the container's environment (STUDSTASH_ADMIN_PIN) and cannot be changed here.",

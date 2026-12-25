@@ -133,6 +133,63 @@ final class SetPageTest extends TestCase
         }
     }
 
+    public function testPictureScriptKeysAreTranslated(): void
+    {
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/js/pictures.js');
+        preg_match_all("/(?:tr\\(|I18N\\[|, )'((?:pictures|status)\\.[a-z_.]+)'/", $script, $m);
+        $this->assertNotSame([], $m[1]);
+        foreach (array_unique($m[1]) as $key) {
+            $this->assertContains($key, SetPage::PICTURE_KEYS, "$key used in pictures.js");
+        }
+    }
+
+    public function testPicturesCreditAndShopLink(): void
+    {
+        // #217: the Rebrickable picture is the main one and credited, the box stays in the gallery
+        $this->file('sets/lego/10031/set.txt', "name: Tree House\nimage: catalog-image.png\nimage_source: rebrickable\nadded_picture: added-1.jpg\nshop_url: https://www.lego.com/en-gb/product/tree-house-10031\ninstructions_arrived: " . gmdate('Y-m-d') . "\n");
+        $this->file('sets/lego/10031/catalog-image.png', 'png');
+        $this->file('sets/lego/10031/10031_Box1_v29.png', 'png');
+        $this->file('sets/lego/10031/added-1.jpg', 'jpg');
+        $this->file('sets/lego/10031/6000311.pdf', '%PDF');
+        $this->file('sets/lego/10031/6000311.png', 'png');
+        [, $html] = $this->render('lego/10031');
+        $this->assertStringContainsString('<figcaption class="set-picture-credit">Picture: <a href="https://rebrickable.com/" rel="noopener noreferrer">Rebrickable</a></figcaption>', $html);
+        $this->assertStringContainsString('<a id="set-shop" class="btn" href="https://www.lego.com/en-gb/product/tree-house-10031" target="_blank" rel="noopener noreferrer">LEGO shop page</a>', $html);
+        $this->assertSame(3, substr_count($html, 'class="picture-item'), 'the booklet cover is no picture of the set');
+        $this->assertStringContainsString('<strong class="picture-main-label">Main picture</strong>', $html);
+        $this->assertSame(2, substr_count($html, 'class="btn btn-small picture-use"'));
+        $this->assertStringContainsString('data-file="10031_Box1_v29.png"', $html);
+        $this->assertStringContainsString('<span class="picture-note">Added by hand</span>', $html);
+        $this->assertStringContainsString('id="picture-files"', $html);
+        $this->assertStringContainsString('id="shop-form"', $html);
+        $this->assertStringContainsString('"pictures.adding":"Adding the pictures', $html);
+        // the "arrived" sentence is gone (#217); the card keeps its badge
+        $this->assertStringNotContainsString('set-new-instructions', $html);
+
+        // simple mode: the pictures and the shop link, nothing that changes the set
+        [, $simple] = SetPage::render(new Library($this->dir), new Catalog($this->dir), new I18n('en'), [], '5', 'lego/10031', null, null, false, '', true, 'en-gb');
+        $this->assertStringContainsString('id="set-shop"', $simple);
+        $this->assertStringContainsString('class="picture-item', $simple);
+        $this->assertStringNotContainsString('picture-use', $simple);
+        $this->assertStringNotContainsString('id="picture-files"', $simple);
+        $this->assertStringNotContainsString('id="shop-form"', $simple);
+    }
+
+    public function testDefaultShopLinkAndNoGalleryForOnePictureInSimpleMode(): void
+    {
+        $this->file('sets/lego/10002/set.txt', "name: Car\nimage: 10002_Prod.png\n");
+        $this->file('sets/lego/10002/10002_Prod.png', 'png');
+        $this->file('sets/nanoblock/NBH-1/set.txt', "name: Bird\n");
+        [, $simple] = SetPage::render(new Library($this->dir), new Catalog($this->dir), new I18n('en'), [], '5', 'lego/10002', null, null, false, '', true, 'fr-fr');
+        $this->assertStringContainsString('href="https://www.lego.com/fr-fr/product/10002"', $simple);
+        $this->assertStringNotContainsString('id="set-gallery"', $simple);
+        $this->assertStringNotContainsString('set-picture-credit', $simple);
+        [, $bird] = $this->render('nanoblock/NBH-1');
+        $this->assertStringNotContainsString('id="set-shop"', $bird);
+        $this->assertStringContainsString('id="set-gallery"', $bird, 'advanced mode can add pictures');
+        $this->assertStringNotContainsString('class="picture-list"', $bird);
+    }
+
     public function testCorrections(): void
     {
         $this->installCatalog();

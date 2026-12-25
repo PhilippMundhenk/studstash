@@ -16,6 +16,12 @@ final class RebrickableSets implements VariantCatalog
     {
     }
 
+    /** True when the catalog file is there (a set it does not list is then really unknown to it). */
+    public function installed(): bool
+    {
+        return is_file($this->file);
+    }
+
     public function variants(string $baseNumber): array
     {
         $handle = preg_match('/^[0-9]{1,8}$/', $baseNumber) ? @fopen($this->file, 'rb') : false;

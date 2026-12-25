@@ -205,7 +205,9 @@ test('sets without instructions are listed with their next check; a later check 
   await page.goto('/');
   await expect(page.locator('.card[data-id="lego/10002"] .new-instructions-badge')).toHaveText('New instructions');
   await page.goto('/set.php?id=lego%2F10002');
-  await expect(page.locator('#set-new-instructions')).toHaveText(`New instructions arrived on ${day()}.`);
+  // #217: the sentence is gone from the set page, the badge on the card stays
+  await expect(page.locator('.set-title')).toHaveText('Tiny Car');
+  await expect(page.locator('#set-new-instructions')).toHaveCount(0);
   // the next run drops it from the list
   recheckRun();
   await openStatus(page);

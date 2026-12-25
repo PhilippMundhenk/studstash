@@ -26,7 +26,7 @@ final class CatalogApiTest extends TestCase
         return Api::fromConfig(Config::load($env + [
             'STUDSTASH_DATA_DIR' => $this->dir,
             'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log",
-            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(),
+            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_CATALOG_BASE_URL' => SimServer::url() . '/media/downloads',
             'STUDSTASH_HTTP_TIMEOUT' => '5',
         ]), new I18n('en'));

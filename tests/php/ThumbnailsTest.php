@@ -132,4 +132,24 @@ final class ThumbnailsTest extends TestCase
         $this->assertStringContainsString('name: Plane', (string) file_get_contents("$dir/set.txt"));
         $this->assertFileExists("$dir/10001_Prod.jpg");
     }
+
+    public function testTheOtherPicturesOfTheGalleryGetSmallCopiesAndTransparencyGoesOnWhite(): void
+    {
+        // #217: Rebrickable's 71829-1.jpg is a transparent PNG; stored as a PNG, its copy sits on white
+        $dir = $this->dir . '/sets/lego/10001';
+        mkdir($dir, 0777, true);
+        $img = imagecreatetruecolor(300, 200);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 0, 0, 0, 127));
+        imagepng($img, "$dir/catalog-image.png");
+        $this->picture("$dir/10001_Box1_v29.png", 500, 400, 'png');
+        $made = Thumbnails::forSet($dir, Meta::parse("image: catalog-image.png\n"), '10001');
+        $this->assertSame(4, $made);
+        $this->assertFileExists("$dir/thumbs/10001_Box1_v29.png.200.jpg");
+        $this->assertFileExists("$dir/thumbs/10001_Box1_v29.png.400.jpg");
+        $copy = imagecreatefromjpeg("$dir/thumbs/catalog-image.png.400.jpg");
+        $this->assertNotFalse($copy);
+        $rgb = imagecolorat($copy, 10, 10);
+        $this->assertGreaterThan(240, ($rgb >> 16) & 0xFF, 'white, not black');
+    }
 }

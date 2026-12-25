@@ -28,7 +28,7 @@ final class SourceChainTest extends TestCase
         $sim = SimServer::url();
         return Config::load($env + [
             'STUDSTASH_DATA_DIR' => $this->dir,
-            'STUDSTASH_LEGO_BASE_URL' => $sim,
+            'STUDSTASH_LEGO_BASE_URL' => $sim, 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG_BASE_URL' => $sim,
             'STUDSTASH_SOURCES_BRICKINSTRUCTIONS_BASE_URL' => $sim,
         ]);

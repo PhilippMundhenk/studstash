@@ -1,0 +1,20 @@
+{
+  "pictures.title": "图片",
+  "pictures.main": "主图",
+  "pictures.use_as_main": "将此图片设为主图",
+  "pictures.main_failed": "无法更改主图：%s",
+  "pictures.credit": "图片：",
+  "pictures.by_hand": "手动添加",
+  "pictures.add": "添加图片",
+  "pictures.add_help": "选择 JPEG 或 PNG 文件，拖放到这里，或粘贴复制的图片（例如来自 LEGO 商店页面）。",
+  "pictures.choose": "选择图片",
+  "pictures.adding": "正在添加图片 …",
+  "pictures.failed": "无法添加图片：%s",
+  "pictures.not_a_picture": "只能添加 JPEG 和 PNG 图片。",
+  "pictures.shop": "LEGO 商店页面",
+  "pictures.shop_label": "LEGO 商店页面地址",
+  "pictures.shop_help": "按钮会在新标签页中打开它。你可以把它换成你最终到达的完整地址；留空则使用默认地址。",
+  "pictures.shop_save": "保存地址",
+  "pictures.shop_saved": "已保存。",
+  "pictures.shop_failed": "无法保存：%s"
+}

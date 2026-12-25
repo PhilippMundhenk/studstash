@@ -30,7 +30,7 @@ final class ApiTest extends TestCase
         $this->api = Api::fromConfig(Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
             'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log",
-            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(),
+            'STUDSTASH_LEGO_BASE_URL' => SimServer::url(), 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG_BASE_URL' => SimServer::url(),
             'STUDSTASH_SOURCES_BRICKINSTRUCTIONS_BASE_URL' => SimServer::url(),
             'STUDSTASH_HTTP_TIMEOUT' => '5',
@@ -416,5 +416,40 @@ final class ApiTest extends TestCase
         $this->file('config.json', 'nope');
         Api::fromConfig(Config::load(['STUDSTASH_DATA_DIR' => $this->dir, 'STUDSTASH_LOG_FILE' => "{$this->dir}/studstash.log"]), new I18n('en'));
         $this->assertStringContainsString('[config] ERROR:', (string) file_get_contents("{$this->dir}/studstash.log"));
+    }
+
+    public function testPicturesAndTheShopPageOfASet(): void
+    {
+        // #217: add pictures, choose the main picture, replace the shop address; advanced mode only
+        $api = $this->uploadApi();
+        $this->file('sets/lego/10001/set.txt', "name: Plane\nimage: 10001_Box1_v29.png\n");
+        $this->file('sets/lego/10001/10001_Box1_v29.png', (string) base64_decode(Simulator::PNG));
+        $png = $this->file('up/pasted.png', (string) base64_decode(Simulator::PNG));
+        $advanced = [Mode::COOKIE => 'advanced'];
+        $added = $api->handle('POST', 'add_pictures', ['set_id' => 'lego/10001'], self::OK, ['pictures' => $this->files([$png])], $advanced)->data();
+        $this->assertTrue($added['ok']);
+        $file = $added['added'][0];
+        $this->assertFileExists("{$this->dir}/sets/lego/10001/$file");
+        $this->assertStringContainsString("image: 10001_Box1_v29.png\n", (string) file_get_contents("{$this->dir}/sets/lego/10001/set.txt"), 'added, not made the main picture');
+
+        $this->assertSame(['ok' => true], $api->handle('POST', 'main_picture', ['set_id' => 'lego/10001', 'file' => $file], self::OK, [], $advanced)->data());
+        $this->assertStringContainsString("image: $file\n", (string) file_get_contents("{$this->dir}/sets/lego/10001/set.txt"));
+        $this->assertSame(['ok' => false, 'error' => 'Not a picture of this set'], $api->handle('POST', 'main_picture', ['set_id' => 'lego/10001', 'file' => 'set.txt'], self::OK, [], $advanced)->data());
+
+        $url = 'https://www.lego.com/de-de/product/sample-propeller-plane-10001';
+        $this->assertSame(['ok' => true, 'url' => $url], $api->handle('POST', 'shop_url', ['set_id' => 'lego/10001', 'url' => $url], self::OK, [], $advanced)->data());
+        $this->assertSame(400, $api->handle('POST', 'shop_url', ['set_id' => 'lego/10001', 'url' => 'https://evil.example/'], self::OK, [], $advanced)->status);
+
+        // refusals: no file, not a picture, an upload error, simple mode
+        $this->assertSame(['ok' => false, 'error' => 'No picture given'], $api->handle('POST', 'add_pictures', ['set_id' => 'lego/10001'], self::OK, [], $advanced)->data());
+        $text = $this->file('up/t.png', 'text');
+        $this->assertSame('t.png is not a JPEG or PNG picture', $api->handle('POST', 'add_pictures', ['set_id' => 'lego/10001'], self::OK, ['pictures' => $this->files([$text])], $advanced)->data()['error']);
+        $this->assertStringContainsString('is larger than the server accepts', (string) $api->handle('POST', 'add_pictures', ['set_id' => 'lego/10001'], self::OK, ['pictures' => $this->files([$png], [UPLOAD_ERR_INI_SIZE])], $advanced)->data()['error']);
+        foreach (['add_pictures', 'main_picture', 'shop_url'] as $action) {
+            $simple = $this->api->handle('POST', $action, ['set_id' => 'lego/10001', 'file' => $file, 'url' => $url], self::OK, ['pictures' => $this->files([$png])], []);
+            $this->assertSame(403, $simple->status, $action);
+            $this->assertSame('simple_mode', $simple->data()['kind']);
+        }
+        $this->assertStringContainsString('pictures added by hand', (string) file_get_contents("{$this->dir}/studstash.log"));
     }
 }

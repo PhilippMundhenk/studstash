@@ -16,6 +16,7 @@ final class SourceResult
      * @param list<string> $tried one line per source that did not deliver, "<source>: <why>"
      * @param array<string, string> $fileNames URL => file name, for files whose URL does not end in the right name (a booklet's cover is stored under the PDF's base name, #211)
      * @param list<string> $extras the URLs among $assets that are extra booklets (additional information, not building steps, #211)
+     * @param list<string> $optional the URLs among $assets that may not exist (a booklet cover at its derived address, #217): a failure is logged, not counted
      */
     public function __construct(
         public readonly ?string $name,
@@ -28,6 +29,7 @@ final class SourceResult
         public readonly array $tried = [],
         public readonly array $fileNames = [],
         public readonly array $extras = [],
+        public readonly array $optional = [],
     ) {
     }
 

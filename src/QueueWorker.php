@@ -42,7 +42,7 @@ final class QueueWorker
         $catalog = new Catalog($config->dataDir);
         $downloader = function (?string $only) use ($config, $http, $library, $log, $sets): ?Downloader {
             $chain = SourceChain::fromConfig($config, $http, $log, $only);
-            return $chain === null ? null : new Downloader($library, $chain, $http, $log, $sets);
+            return $chain === null ? null : new Downloader($library, $chain, $http, $log, $sets, $config->legoLocale(), $config->picturesBaseUrl());
         };
         $after = function (SetId $id, array $job) use ($config, $library, $catalog, $log): void {
             if ($job['origin'] === 'wishlist') {

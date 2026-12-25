@@ -83,8 +83,23 @@ final class DownloaderTest extends TestCase
         $set = $this->lib->list()[0];
         $this->assertSame('/downloads/sets/lego/10031/10031_Box1_v29.png', $set['image']);
         $this->assertSame(['6000311.pdf'], array_map(fn (array $i): string => basename($i['pdf']), $set['instructions']));
-        $this->assertNull($set['instructions'][0]['thumb']);
+        $this->assertNull($set['instructions'][0]['thumb'], 'no cover at the derived address: the PDF placeholder');
         $this->assertFalse($set['instructions'][0]['extra']);
+        $this->assertStringContainsString('[lego/10031] no booklet cover at ' . SimServer::url() . '/products/pdf/10031/6000311.png (HTTP 404)', $this->logText());
+        $this->assertStringContainsString("[lego/10031] completed — 2 ok, 0 failed — 'Json Tree House'", $this->logText(), 'a missing cover is no failure');
+        $meta = $this->setTxt('lego/10031');
+        $this->assertStringContainsString("image_source: lego.com box\n", $meta);
+        $this->assertStringContainsString("shop_url: https://www.lego.com/de-de/product/10031\n", $meta);
+    }
+
+    public function testTheBookletCoverComesFromTheAddressOfItsPdf(): void
+    {
+        // 71829 (#217): the page lists the box as the cover; the booklet's own cover is at /products/pdf/
+        $r = $this->downloader()->download(SetId::parse('10034'));
+        $this->assertTrue($r['ok']);
+        $set = $this->lib->list()[0];
+        $this->assertSame('/downloads/sets/lego/10034/6000341.png', $set['instructions'][0]['thumb']);
+        $this->assertSame('/downloads/sets/lego/10034/10034_Box1_v29.png', $set['image'], 'without the catalog the box is all there is');
     }
 
     public function testInstructionsThatComeLaterAreMarkedAsNew(): void
@@ -275,7 +290,7 @@ final class DownloaderTest extends TestCase
         $sim = SimServer::url();
         $config = Config::load([
             'STUDSTASH_DATA_DIR' => $this->dir,
-            'STUDSTASH_LEGO_BASE_URL' => $sim,
+            'STUDSTASH_LEGO_BASE_URL' => $sim, 'STUDSTASH_CATALOG_PICTURES_BASE_URL' => SimServer::url() . '/fallback-sets',
             'STUDSTASH_SOURCES_ARCHIVE_ORG_BASE_URL' => $sim,
             'STUDSTASH_SOURCES_BRICKINSTRUCTIONS_BASE_URL' => $sim,
             'STUDSTASH_SOURCES_BRICKINSTRUCTIONS' => $scans ? '1' : '0',
@@ -399,7 +414,7 @@ final class DownloaderTest extends TestCase
         $this->file('sets/lego/6083/a.pdf', '%PDF');
         $r = $this->downloader()->download(SetId::parse('6083'));
         $this->assertFalse($r['no_instructions']);
-        $this->assertSame("name: Mine\nsource: manual\ninstruction: a.pdf\nid: lego/6083\nbrand: lego\nnumber: 6083\nadded: " . gmdate('Y-m-d') . "\nupdated: " . gmdate('Y-m-d') . "\n", $this->setTxt('lego/6083'));
+        $this->assertSame("name: Mine\nsource: manual\ninstruction: a.pdf\nid: lego/6083\nbrand: lego\nnumber: 6083\nshop_url: https://www.lego.com/de-de/product/6083\nadded: " . gmdate('Y-m-d') . "\nupdated: " . gmdate('Y-m-d') . "\n", $this->setTxt('lego/6083'));
     }
 
     public function testFileNamesAreSafeAndUnique(): void
@@ -423,7 +438,10 @@ final class DownloaderTest extends TestCase
         $this->assertStringContainsString("id: lego/6080-2\nbrand: lego\nnumber: 6080-2\n", $meta);
         $this->assertStringContainsString("name: Old Castle\n", $meta, 'the source names it, the catalog only fills gaps');
         $this->assertStringContainsString("year: 1990\npieces: 610\n", $meta);
-        $this->assertFileDoesNotExist("{$this->dir}/sets/lego/6080-2/catalog-image.jpg", 'lego.com brought pictures');
+        // #217: the catalog's picture of the built set is the main picture, lego.com's stays as a second one
+        $this->assertFileExists("{$this->dir}/sets/lego/6080-2/catalog-image.png", 'the catalog\'s .jpg is a PNG and stored as one');
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
+        $this->assertStringContainsString("image_source: rebrickable\nimage_url: " . SimServer::url() . "/cdn/product-assets/product.img.pri/6080_cat2.jpg\n", $this->setTxt('lego/6080-2'));
         $this->assertFileExists("{$this->dir}/sets/lego/6080-2/6080_Prod.jpg");
     }
 
@@ -444,12 +462,12 @@ final class DownloaderTest extends TestCase
         $this->assertSame(['ok' => true, 'error' => null, 'downloaded' => 0, 'failed' => 0, 'no_instructions' => true, 'source' => 'rebrickable-catalog'], $r);
         $meta = $this->setTxt('lego/6085');
         $this->assertStringContainsString("name: Old Dock\n", $meta);
-        $this->assertStringContainsString("image: catalog-image.jpg\n", $meta);
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
         $this->assertStringContainsString("year: 1985\npieces: 250\n", $meta);
         $this->assertStringContainsString('instructions_missing: ', $meta);
-        $this->assertFileExists("{$this->dir}/sets/lego/6085/catalog-image.jpg");
+        $this->assertFileExists("{$this->dir}/sets/lego/6085/catalog-image.png");
         $this->assertStringContainsString("[lego/6085] no source has the set, using the catalog entry 'Old Dock'", $this->logText());
-        $this->assertStringContainsString('/downloads/sets/lego/6085/catalog-image.jpg', $this->lib->list()[0]['image']);
+        $this->assertStringContainsString('/downloads/sets/lego/6085/catalog-image.png', $this->lib->list()[0]['image']);
     }
 
     public function testTheCatalogPictureIsTheCoverOfAScannedBooklet(): void
@@ -469,5 +487,69 @@ final class DownloaderTest extends TestCase
         $this->assertFileDoesNotExist("{$this->dir}/sets/lego/6083/catalog-image.jpg");
         $this->assertStringContainsString('ERROR: catalog picture ' . SimServer::url() . '/cdn/product-assets/product.img.pri/6000022.pdf: HTTP 404', $this->logText());
         $this->assertStringNotContainsString('image:', $this->setTxt('lego/6083'));
+    }
+
+    public function testTheRebrickablePictureIsPreferredToTheBox(): void
+    {
+        $catalog = $this->catalog("10031-1,Json Tree House,2026,1,90,SIM/10031_cat.jpg\n");
+        $http = new HttpClient(5, 0);
+        $downloader = new Downloader($this->lib, new LegoSource($http, SimServer::url()), $http, $this->log, $catalog, 'en-gb');
+        $this->assertTrue($downloader->download(SetId::parse('10031'))['ok']);
+        $meta = $this->setTxt('lego/10031');
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
+        $this->assertStringContainsString("image_source: rebrickable\n", $meta);
+        $this->assertStringContainsString("shop_url: https://www.lego.com/en-gb/product/10031\n", $meta);
+        $this->assertFileExists("{$this->dir}/sets/lego/10031/10031_Box1_v29.png", 'the box stays as a second picture');
+
+        // downloaded again: the picture is not fetched again, a shop address replaced by hand stays
+        $this->lib->change('lego/10031', fn ($m) => $m->set('shop_url', 'https://www.lego.com/en-gb/product/lloyds-tree-house-10031'));
+        $before = (string) file_get_contents($this->log->file);
+        $this->assertTrue($downloader->download(SetId::parse('10031'))['ok']);
+        $again = substr((string) file_get_contents($this->log->file), strlen($before));
+        $this->assertStringNotContainsString('10031_cat.jpg', $again);
+        $meta = $this->setTxt('lego/10031');
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
+        $this->assertStringContainsString('image_url: ' . SimServer::url() . '/cdn/product-assets/product.img.pri/10031_cat.jpg', $meta);
+        $this->assertStringContainsString("shop_url: https://www.lego.com/en-gb/product/lloyds-tree-house-10031\n", $meta);
+    }
+
+    public function testAMainPictureChosenByHandIsNeverReplaced(): void
+    {
+        $this->file('sets/lego/10031/set.txt', "name: Tree\nimage: 10031_Box1_v29.png\nimage_chosen: 2026-12-20\n");
+        $this->file('sets/lego/10031/10031_Box1_v29.png', 'png');
+        $catalog = $this->catalog("10031-1,Json Tree House,2026,1,90,SIM/10031_cat.jpg\n");
+        $http = new HttpClient(5, 0);
+        (new Downloader($this->lib, new LegoSource($http, SimServer::url()), $http, $this->log, $catalog))->download(SetId::parse('10031'));
+        $meta = $this->setTxt('lego/10031');
+        $this->assertStringContainsString("image: 10031_Box1_v29.png\nimage_chosen: 2026-12-20\n", $meta);
+        $this->assertFileExists("{$this->dir}/sets/lego/10031/catalog-image.png", 'fetched, in the gallery, but not the main picture');
+
+        // a set photo the set has already is not replaced by a box picture either
+        $this->file('sets/lego/10034/set.txt', "name: Dragon\nimage: 10034_Prod.jpg\n");
+        $this->file('sets/lego/10034/10034_Prod.jpg', 'jpg');
+        $this->downloader()->download(SetId::parse('10034'));
+        $this->assertStringContainsString("image: 10034_Prod.jpg\n", $this->setTxt('lego/10034'));
+    }
+
+    public function testASetTheCatalogDoesNotListYetGetsThePictureAtTheUsualAddress(): void
+    {
+        $catalog = $this->catalog("6080-1,Old Castle,1984,1,600,SIM/6080_cat.jpg\n");
+        $http = new HttpClient(5, 0);
+        $base = SimServer::url() . '/media/sets';
+        (new Downloader($this->lib, new LegoSource($http, SimServer::url()), $http, $this->log, $catalog, 'de-de', $base))->download(SetId::parse('10034'));
+        $meta = $this->setTxt('lego/10034');
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
+        $this->assertStringContainsString("image_source: rebrickable\nimage_url: $base/10034-1.jpg\n", $meta);
+
+        // not there (yet): the box, and no error
+        (new Downloader($this->lib, new LegoSource($http, SimServer::url()), $http, $this->log, $catalog, 'de-de', SimServer::url() . '/fallback-sets'))->download(SetId::parse('10031'));
+        $this->assertStringContainsString("image: 10031_Box1_v29.png\n", $this->setTxt('lego/10031'));
+        $this->assertStringContainsString('[lego/10031] no Rebrickable set picture at ' . SimServer::url() . '/fallback-sets/10031-1.jpg: HTTP 404', $this->logText());
+
+        // no guess without an installed catalog, or for a number the catalog knows without a picture
+        $none = new Downloader($this->lib, new LegoSource($http, SimServer::url()), $http, $this->log, new RebrickableSets("{$this->dir}/none.csv"), 'de-de', $base);
+        $none->download(SetId::parse('10032'));
+        $this->assertStringNotContainsString('/media/sets/10032', $this->logText());
+        $this->assertFileDoesNotExist("{$this->dir}/sets/lego/10032/catalog-image.png");
     }
 }

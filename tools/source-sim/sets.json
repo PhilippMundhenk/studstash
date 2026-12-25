@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic sets served by the source simulator. Names and numbers are made up. Keys per set: name, instructions (lego.com PDFs), images, shape (json: the lego.com page of December 2026, #211, with extras (extra booklets) and cover_is_picture), missing (files that 404), index_status, og_only, no_lego (lego.com has no page), archive {identifier, title, matches, files [{name, source}], missing, search_status, metadata_status, not_json}, scans {title, theme, pages, missing, page_status, not_jpeg} (brickinstructions.com).",
+  "_comment": "Synthetic sets served by the source simulator. Names and numbers are made up. Keys per set: name, instructions (lego.com PDFs), images, shape (json: the lego.com page of December 2026, #211, with extras (extra booklets) and cover_is_picture; the booklet covers are at /products/pdf/ also when the page lists the box instead, #217), missing (files that 404), index_status, og_only, no_lego (lego.com has no page), archive {identifier, title, matches, files [{name, source}], missing, search_status, metadata_status, not_json}, scans {title, theme, pages, missing, page_status, not_jpeg} (brickinstructions.com).",
   "10001": { "name": "Sample Propeller Plane", "instructions": ["6000001", "6000002", "6000003"], "images": ["10001_Prod.jpg", "10001_Box1_v39.jpg"] },
   "10002": { "name": "Tiny Car", "instructions": ["6000011"], "images": ["10002_Prod.png"] },
   "10003": { "name": "Half Broken Set", "instructions": ["6000021", "6000022"], "images": ["10003_Prod.jpg"], "missing": ["6000022.pdf"] },
@@ -11,9 +11,10 @@
     "name": "Pictures Only", "instructions": [], "images": ["10008_Prod.jpg"],
     "archive": { "identifier": "lego-10008-pictures-only", "title": "LEGO 10008 Pictures Only", "matches": ["10008"], "files": [{ "name": "lego-10008.pdf", "source": "original" }] }
   },
-  "10031": { "name": "Json Tree House", "shape": "json", "cover_is_picture": true, "instructions": ["6000311"], "images": ["10031_Box1_v29.png"] },
+  "10031": { "name": "Json Tree House", "shape": "json", "cover_is_picture": true, "instructions": ["6000311"], "images": ["10031_Box1_v29.png"], "missing": ["6000311.png"] },
   "10032": { "name": "Json Race Car", "shape": "json", "instructions": ["6000322", "6000321"], "extras": ["6000320"], "images": ["LEGO_10032_Box1_v29_1488.png"] },
   "10033": { "name": "Json Without Booklets", "shape": "json", "instructions": [], "images": [] },
+  "10034": { "name": "Json Forest Dragon", "shape": "json", "cover_is_picture": true, "instructions": ["6000341"], "images": ["10034_Box1_v29.png"] },
   "6080": { "name": "Old Castle", "instructions": ["6000801"], "images": ["6080_Prod.jpg"] },
   "6081": {
     "name": "Old Harbor", "no_lego": true,

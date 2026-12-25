@@ -49,11 +49,20 @@ final class LegoSource implements Source
             $assets[] = $booklet['pdf'];
         }
         $pictures = $json['image'] !== null ? [$json['image']] : [];
+        $optional = [];
         foreach ($json['booklets'] as $booklet) {
             // the cover becomes the booklet's thumbnail (same base name as the PDF); a cover that is
-            // the set's picture stays the picture
+            // the set's picture stays the picture. Since #217 a booklet whose page lists no cover of its
+            // own (71829: coverImage is the box) gets the one at the address derived from its PDF; that
+            // one may not exist, so its 404 is no failure.
             $cover = $booklet['cover'];
-            if ($cover !== null && !in_array($cover, $assets, true) && !in_array($cover, $pictures, true)) {
+            if ($cover === null || in_array($cover, $pictures, true) || SetPictures::isBoxName($cover)) {
+                $cover = self::coverUrl($booklet['pdf']);
+                if ($cover !== null) {
+                    $optional[] = $cover;
+                }
+            }
+            if ($cover !== null && !in_array($cover, $assets, true)) {
                 $assets[] = $cover;
                 $ext = strtolower(pathinfo((string) parse_url($cover, PHP_URL_PATH), PATHINFO_EXTENSION));
                 $names[$cover] = pathinfo((string) parse_url($booklet['pdf'], PHP_URL_PATH), PATHINFO_FILENAME) . '.' . $ext;
@@ -68,7 +77,52 @@ final class LegoSource implements Source
             array_values(array_unique(array_merge($pictures, $legacyPictures))),
             fileNames: $names,
             extras: array_values(array_map(fn (array $b): string => $b['pdf'], array_filter($json['booklets'], fn (array $b): bool => $b['extra']))),
+            optional: $optional,
         );
+    }
+
+    /** The CDN host of the PDFs and the one of the covers on the real lego.com (#211, #217). */
+    private const PDF_HOST = 'assets.prod.dbix.i.lego.com';
+    private const COVER_HOST = 'imageresizer.prod.dbix.i.lego.com';
+
+    /**
+     * The cover of a booklet at the address derived from its PDF (#217):
+     * https://assets.prod.dbix.i.lego.com/pdf/<set>/<id>.pdf has its cover at
+     * https://imageresizer.prod.dbix.i.lego.com/products/pdf/<set>/<id>.png, also when the page does
+     * not list it. A PDF on any other host (the simulator) has it on that host. Null for other URLs.
+     */
+    public static function coverUrl(string $pdfUrl): ?string
+    {
+        $parts = parse_url($pdfUrl);
+        if (!is_array($parts) || !isset($parts['host']) || !preg_match('#^/pdf/([0-9]{1,8})/([0-9]{1,10})\.pdf$#i', (string) ($parts['path'] ?? ''), $m)) {
+            return null;
+        }
+        $host = strtolower($parts['host']);
+        $origin = $host === self::PDF_HOST
+            ? 'https://' . self::COVER_HOST
+            : strtolower((string) ($parts['scheme'] ?? 'https')) . '://' . $host . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        return "$origin/products/pdf/{$m[1]}/{$m[2]}.png";
+    }
+
+    /**
+     * The derived cover of a booklet that is already stored (#217): <id>.pdf of set <number>, for
+     * lego.com at $baseUrl (the real one, or the simulator in tests). Null when the file name is not
+     * one of LEGO's booklet numbers.
+     */
+    public static function storedCoverUrl(string $number, string $pdfFile, string $baseUrl): ?string
+    {
+        if (!preg_match('/^[0-9]{1,8}$/', $number) || !preg_match('/^([0-9]{1,10})\.pdf$/i', $pdfFile, $m)) {
+            return null;
+        }
+        $real = strtolower((string) parse_url($baseUrl, PHP_URL_HOST)) === 'www.lego.com';
+        return self::coverUrl(($real ? 'https://' . self::PDF_HOST : rtrim($baseUrl, '/')) . "/pdf/$number/{$m[1]}.pdf");
+    }
+
+    /** The LEGO shop page of a set (#217), opened in the person's browser; Studstash never fetches it. */
+    public static function shopUrl(SetId $id, string $locale): string
+    {
+        $locale = preg_match('/^[a-z]{2}-[a-z]{2}$/', $locale) ? $locale : 'de-de';
+        return "https://www.lego.com/$locale/product/" . rawurlencode($id->baseNumber());
     }
 
     /**
