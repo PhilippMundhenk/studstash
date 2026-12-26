@@ -1,0 +1,7 @@
+# Findings the secret scan may skip. One gitleaks fingerprint per line: commit:file:rule:line.
+# Only exact findings go here, never a rule or a whole file.
+#
+# #221: fetch.sh (removed in 2025) sent lego.com's public web search key, the one lego.com's own
+# page hands to every browser. It is not a personal credential; nothing to rotate.
+6dfc831c3d1906ed93741b42d0747ec1da26a58c:fetch.sh:curl-auth-header:16
+3d9b56301a5d0c12254804615df8ded494b881f8:fetch.sh:curl-auth-header:16
