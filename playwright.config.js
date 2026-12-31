@@ -33,7 +33,7 @@ export default defineConfig({
   // a hang (e.g. a server that does not stop) fails fast instead of eating the CI job
   globalTimeout: 10 * 60 * 1000,
   // blob reports of the shards are merged into one HTML report by the CI job `test` (#198)
-  reporter: process.env.CI ? [['github'], ['blob'], ['list']] : 'list',
+  reporter: process.env.CI ? [['./tools/e2e-shards.mjs'], ['github'], ['blob'], ['list']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     viewport: { width: 1280, height: 900 },
