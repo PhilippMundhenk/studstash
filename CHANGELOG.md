@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Balance the four CI browser shards by estimated time per spec instead of test count (#201).
 - Pictures of new LEGO sets (#217): the main picture is a picture of the built set again, not the box that lego.com's
   new page (#211) shows. Order: the Rebrickable catalog's set picture (`img_url` of `sets.csv`, fetched once per set
   and kept, Rebrickable ToS §5.2; for a set the catalog does not list yet at `catalog.pictures_base_url`), then a set

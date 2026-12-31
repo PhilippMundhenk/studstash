@@ -73,8 +73,10 @@ GitHub Actions cache, `node_modules` and `vendor` cached by lock file), PHPUnit 
 Playwright suite in 4 shards (`--shard=i/4`, one runner and one data folder each) and the screenshots.
 The job `PHPUnit and Playwright with 95 % line coverage per file` then merges the shards' V8
 coverage, applies the unchanged c8 gates and merges the Playwright reports (`test-reports`
-artifact); the screenshots are the `screenshots` artifact. A new `.spec.js` needs nothing: sharding is
-by test file, and each shard starts from the same synthetic data.
+artifact); the screenshots are the `screenshots` artifact. Each shard starts from the same synthetic data.
+`tools/e2e-shards.mjs` assigns whole files, longest first, to the least loaded shard. New files are
+included automatically at 0.6 s per test. If the shards drift apart, sum the test durations per file
+from recent CI reports and update just the outliers in the reporter. An unsharded run is unchanged.
 
 ## Releases
 
