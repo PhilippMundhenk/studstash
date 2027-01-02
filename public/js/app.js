@@ -55,6 +55,9 @@
     const sourceSelect = document.getElementById('add-source');
     let busy = false;
     let added = [];
+    // #225: the switched-off sources that might have a set the switched-on ones had nothing for
+    const otherPanel = dialog.querySelector('[data-other]');
+    let offer = null;
     // brand first (#147): LEGO and COBI download by number; every other brand goes to the by-hand form
     const BRAND_KEY = 'studstash.addBrand';
     const brandPick = document.getElementById('brand-pick');
@@ -219,12 +222,14 @@
         if (data.ok) {
             const id = Object.keys(data.results)[0];
             added.push({ id: id, number: number, missing: data.no_instructions.includes(id) });
+            if (data.no_instructions.includes(id)) offer = { id: id, number: number, kept: true };
             return null;
         }
         if (data.kind === 'invalid') return tr('add.error.invalid', shown(data.invalid));
         if (data.kind === 'source') return tr('add.error.source', sourceSelect.value);
         const kind = Object.values(data.kinds || {})[0] || 'failed';
         if (kind === 'partial') added.push({ id: Object.keys(data.results)[0], number: number, missing: false });
+        if (kind === 'not_found') offer = { id: Object.keys(data.kinds)[0], number: number, kept: false };
         const keys = { not_found: 'add.error.not_found', partial: 'add.error.partial' };
         return tr(keys[kind] || 'add.error.failed', shown(number));
     }
@@ -359,6 +364,22 @@
         return out;
     }
 
+    /**
+     * Offers the switched-off sources for the set of the last single download (#225): after "not
+     * found" or after a set was kept without instructions; advanced mode only (the panel is not in
+     * the simple page). True when shown.
+     */
+    function offerOthers() {
+        const o = offer;
+        if (o === null || otherPanel === null || brand !== 'lego') return false;
+        window.StudstashOther.show(otherPanel, o.id, o.kept ? tr('other.kept', shown(o.number)) : '', (id) => {
+            added = added.filter((a) => a.id !== id);
+            added.push({ id: id, number: shown(o.number), missing: false });
+            dialog.close();
+        });
+        return true;
+    }
+
     addForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (busy) return;
@@ -381,6 +402,8 @@
         showErrors([]);
         showChoices(null);
         showCopies([]);
+        offer = null;
+        if (otherPanel !== null) window.StudstashOther.hide(otherPanel);
         lock(true);
         jobsBox.replaceChildren();
         let failed = [];
@@ -407,6 +430,14 @@
         if (failed.length === 0 && messages.length === 0) {
             progressText.textContent = tr('add.done');
             await askMandatory();
+            if (offerOthers()) {
+                // kept without instructions: the dialog stays for the other sources; Close shows the set
+                lock(false);
+                tagsBox.hidden = true;
+                addInput.value = '';
+                addCancel.textContent = tr('add.close');
+                return;
+            }
             dialog.close();
             return;
         }
@@ -418,6 +449,7 @@
         addInput.focus();
         showChoices(pending);
         showCopies(copies);
+        offerOthers();
     });
 
     // ---- tags (#20) ----

@@ -11,8 +11,9 @@ namespace Studstash;
 final class Api
 {
     /**
-     * @param \Closure(?string): ?Downloader $downloader built only when a download is asked for; takes
-     *        the name of one source or null for the whole chain, gives null for a source that is off
+     * @param \Closure(?string, bool): ?Downloader $downloader built only when a download is asked for; takes
+     *        the name of one source or null for the whole chain, gives null for a source that is off;
+     *        with true the one source is used also when it is off (one set on the person's click, #225)
      * @param array<string, bool> $sources the sources and whether they are switched on
      */
     public function __construct(
@@ -41,6 +42,8 @@ final class Api
         private readonly int $pictureMaxBytes = 100 * 1048576,
         /** lego.locale, for the default LEGO shop page link (#217) */
         private readonly string $locale = 'de-de',
+        /** @var ?\Closure(string): ?Source one switched-off source of SourceChain::OFFERED for a look on the person's click (#225) */
+        private readonly ?\Closure $offered = null,
     ) {
     }
 
@@ -53,8 +56,8 @@ final class Api
         $library = new Library($config->dataDir, $config->publicPrefix(), $log);
         $http = new HttpClient($config->httpTimeout(), delayMs: $config->httpDelayMs());
         $catalog = new RebrickableSets($config->dataDir . '/catalog/rebrickable/sets.csv');
-        $downloader = function (?string $only) use ($config, $http, $library, $log, $catalog): ?Downloader {
-            $chain = SourceChain::fromConfig($config, $http, $log, $only);
+        $downloader = function (?string $only, bool $once = false) use ($config, $http, $library, $log, $catalog): ?Downloader {
+            $chain = $once && $only !== null ? SourceChain::once($config, $http, $log, $only) : SourceChain::fromConfig($config, $http, $log, $only);
             return $chain === null ? null : new Downloader($library, $chain, $http, $log, $catalog, $config->legoLocale(), $config->picturesBaseUrl());
         };
         $backfill = Backfill::fromConfig($config, $log);
@@ -63,7 +66,7 @@ final class Api
         $recheck = $config->get('recheck', 'enabled') === true ? Recheck::fromConfig($config, $log) : null;
         $health = new Health($library, $log, Version::current(), $backfill, $updater, $queue, (int) $config->get('sources', 'warn_days'), $recheck, Health::cobiProbe($config, $log));
         $wake = $config->get('queue', 'autostart') === true ? fn (): bool => Queue::spawnWorker($config->dataDir) : null;
-        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck, $config->uploadMaxBytes(), $config->legoLocale());
+        return new self($library, $log, $i18n, $downloader, SourceChain::enabled($config), new Variants($catalog, $library), new ManualSets($library, $log, $config->uploadMaxBytes()), null, $backfill, self::spawnBackfill(...), $updater, $config->get('catalog', 'backfill') === true, Mode::fromConfig($config), $health, $queue, $wake, $recheck, $config->uploadMaxBytes(), $config->legoLocale(), fn (string $name): ?Source => SourceChain::offeredSource($config, $http, $log, $name));
     }
 
     /** Starts bin/backfill.php in the background; nothing from the request goes into the command. */
@@ -80,7 +83,7 @@ final class Api
      * @param array<string, mixed> $files $_FILES
      */
     /** Changes that simple mode refuses on the server (#14): nothing in simple mode deletes or changes data. */
-    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url',
+    public const ADVANCED_ONLY = ['delete', 'rename', 'sold', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url', 'source_look',
         'tag_group_add', 'tag_group_mandatory', 'tag_group_remove', 'tag_value_add', 'tag_value_rename', 'tag_value_remove'];
 
     /** The tag actions (#20); tags_set is allowed in simple mode but only ever adds a tag there. */
@@ -146,7 +149,7 @@ final class Api
         if ($action === 'mode' && $method === 'GET') {
             return Response::json(200, ['ok' => true, 'advanced' => $this->advanced($cookie), 'pin' => $this->mode?->hasPin() ?? false]);
         }
-        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url', ...self::TAG_ACTIONS], true)) {
+        if (!in_array($action, ['download', 'delete', 'rename', 'sold', 'add', 'brand', 'backfill', 'catalog_refresh', 'quantity', 'add_copy', 'mode', 'repair', 'queue_retry', 'queue_remove', 'ignore', 'unignore', 'recheck', 'main_picture', 'add_pictures', 'shop_url', 'source_look', ...self::TAG_ACTIONS], true)) {
             return Response::json(404, ['ok' => false, 'error' => 'Unknown action']);
         }
         if ($method !== 'POST') {
@@ -194,7 +197,8 @@ final class Api
         }
         return match ($action) {
             // simple mode never downloads an owned set again (that would change it)
-            'download' => $this->download($id, trim((string) ($post['source'] ?? '')), !$advanced || ($post['only_new'] ?? '') === '1', ($post['queue'] ?? '') === '1'),
+            'download' => $this->download($id, trim((string) ($post['source'] ?? '')), !$advanced || ($post['only_new'] ?? '') === '1', ($post['queue'] ?? '') === '1', ($post['once'] ?? '') === '1'),
+            'source_look' => $this->sourceLook($id, trim((string) ($post['source'] ?? ''))),
             'repair' => $this->repair($id),
             'recheck' => $this->recheckNow($id),
             'ignore', 'unignore' => $this->ignore($id, $action === 'ignore'),
@@ -306,8 +310,9 @@ final class Api
      * @param string $only the name of the one source to use (advanced mode), '' for all of them
      * @param bool $onlyNew the add dialog: sets already in the collection are named, not downloaded again
      * @param bool $queue put the sets in the download queue (#32) and answer at once, for several numbers
+     * @param bool $once $only is used also when it is switched off, for this one request (#225)
      */
-    private function download(string $raw, string $only, bool $onlyNew = false, bool $queue = false): Response
+    private function download(string $raw, string $only, bool $onlyNew = false, bool $queue = false, bool $once = false): Response
     {
         $ids = [];
         foreach (array_filter(array_map('trim', explode(',', $raw))) as $part) {
@@ -347,11 +352,16 @@ final class Api
                 'choices' => $choices,
             ]);
         }
-        $downloader = ($this->downloader)($only === '' ? null : $only);
+        $once = $once && $only !== '' && count($ids) === 1;
+        $downloader = ($this->downloader)($only === '' ? null : $only, $once);
         if ($downloader === null) {
             return Response::json(400, ['ok' => false, 'error' => "Unknown or disabled source: $only", 'kind' => 'source']);
         }
-        if ($queue && $this->queue !== null) {
+        if ($once) {
+            // nothing of a switched-off source is fetched without the person's click (#225)
+            $this->log->line(array_values($ids)[0]->id(), "asked for from $only for this set only");
+        }
+        if ($queue && $this->queue !== null && !$once) {
             return $this->enqueueAll(array_keys($ids), $only);
         }
         $results = [];
@@ -384,6 +394,43 @@ final class Api
             return Response::json(500, ['ok' => false, 'error' => 'Download failed. ' . implode('; ', $errors), 'kinds' => $kinds] + $extra);
         }
         return Response::json(200, ['ok' => true] + $extra);
+    }
+
+    /**
+     * One look at a switched-off source for one set, on the person's click (#225): one lookup with
+     * the source's own requests, User-Agent and pauses, nothing downloaded. Says what is there
+     * (pages of scans, PDFs) so that the person can decide to download it for this set.
+     */
+    private function sourceLook(string $raw, string $name): Response
+    {
+        $id = SetId::parse($raw);
+        if ($id === null) {
+            return Response::json(400, ['ok' => false, 'error' => "Invalid set id: $raw", 'kind' => 'invalid']);
+        }
+        $source = in_array($name, SourceChain::OFFERED, true) && $this->offered !== null ? ($this->offered)($name) : null;
+        if ($source === null) {
+            return Response::json(400, ['ok' => false, 'error' => "Unknown source: $name", 'kind' => 'source']);
+        }
+        $this->log->line($id->id(), "looking on $name for this set only, on request");
+        try {
+            $found = $source->lookup($id);
+        } catch (SourceException $e) {
+            $this->log->line($id->id(), ($e->unknown() ? '' : 'ERROR: ') . "$name: " . $e->getMessage());
+            return Response::json(200, ['ok' => true, 'id' => $id->id(), 'source' => $name, 'found' => false, 'reason' => $e->unknown() ? 'none' : 'failed']);
+        }
+        $pdfs = count(array_filter($found->assets, fn (string $u): bool => (bool) preg_match('/\.pdf$/i', (string) parse_url($u, PHP_URL_PATH))));
+        $pages = count($found->scans);
+        $this->log->line($id->id(), "$name has $pdfs PDFs and $pages page scans");
+        return Response::json(200, [
+            'ok' => true,
+            'id' => $id->id(),
+            'source' => $name,
+            'found' => $found->hasInstructions(),
+            'reason' => $found->hasInstructions() ? null : 'none',
+            'name' => $found->name,
+            'pdfs' => $pdfs,
+            'pages' => $pages,
+        ]);
     }
 
     /**

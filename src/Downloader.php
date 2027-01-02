@@ -55,22 +55,29 @@ final class Downloader
         }
         $this->log->line($scope, 'looking up on ' . $this->source->name());
         $known = $id->brand === 'lego' ? $this->catalog?->find($id) : null;
+        $error = null;
         try {
             $found = $this->source->lookup($id);
-        } catch (SourceException $e) {
-            if ($known === null) {
-                return $this->fail($scope, $e->getMessage());
+            if ($found->assets === [] && $found->scans === [] && $found->name === null) {
+                // an answer without anything about the set is no answer (#225: lego.com's generic page)
+                $this->log->line($scope, 'found on ' . ($found->source ?? $this->source->name()) . ': nothing about the set');
+                $error = 'no asset URLs found: set may be retired or the page format changed';
             }
-            // a set the catalog knows is never lost for want of instructions: keep name and picture
-            $this->log->line($scope, 'ERROR: ' . $e->getMessage());
+        } catch (SourceException $e) {
+            $error = $e->getMessage();
+        }
+        if ($error !== null) {
+            if ($known === null) {
+                return $this->fail($scope, $error);
+            }
+            // a set the catalog knows is never lost for want of instructions: keep name and picture,
+            // mark it instructions_missing so that the re-check (#212) tries again later
+            $this->log->line($scope, 'ERROR: ' . $error);
             $this->log->line($scope, "no source has the set, using the catalog entry '{$known->name}'");
             $found = new SourceResult($known->name, '', [], self::CATALOG);
         }
         $from = $found->source ?? $this->source->name();
         $this->log->line($scope, "found on $from: " . count($found->assets) . ' asset URLs, ' . count($found->scans) . ' page scans');
-        if ($found->assets === [] && $found->scans === [] && $found->name === null) {
-            return $this->fail($scope, 'no asset URLs found: set may be retired or the page format changed');
-        }
 
         $brandDir = "$data/sets/{$id->brand}";
         $tmp = "$brandDir/.tmp-{$id->number}-" . bin2hex(random_bytes(4));

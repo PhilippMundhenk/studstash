@@ -1,0 +1,23 @@
+{
+  "other.title": "Other places might have it",
+  "other.intro": "These sources are switched off, so Studstash has not asked them. It asks one only when you click, and only about this set.",
+  "other.reason.archive_org": "Switched off in the settings. archive.org keeps instruction PDFs that people uploaded; whether an upload was allowed is not always clear.",
+  "other.look": "Look on %s for this set",
+  "other.get": "Download from %s for this set",
+  "other.enable": "Switch on for every set",
+  "other.open": "Look in other places",
+  "other.dialog_title": "Other places for set %s",
+  "other.kept": "Set %s is kept with its name and picture, but the sources that are switched on have no instructions for it.",
+  "other.looking": "Asking %s about this set …",
+  "other.found_pages": "%s has scans for this set (pages: %d).",
+  "other.found_pdfs": "%s has PDF instructions for this set (files: %d).",
+  "other.none": "%s has nothing for this set.",
+  "other.unreachable": "%s could not be reached. Try again later.",
+  "other.look_failed": "Could not ask %s.",
+  "other.downloading": "Downloading from %s …",
+  "other.download_failed": "The download from %s did not work.",
+  "other.enabled": "%s is now switched on for every set.",
+  "other.enable_env": "The container's environment sets this switch; change it there.",
+  "other.enable_failed": "The setting could not be changed.",
+  "other.network": "The server could not be reached. Check your connection and try again."
+}

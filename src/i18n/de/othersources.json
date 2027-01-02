@@ -1,0 +1,23 @@
+{
+  "other.title": "Vielleicht gibt es das Set woanders",
+  "other.intro": "Diese Quellen sind ausgeschaltet, deshalb hat Studstash sie nicht gefragt. Es fragt eine erst, wenn du klickst, und nur nach diesem Set.",
+  "other.reason.archive_org": "In den Einstellungen ausgeschaltet. archive.org bewahrt Anleitungs-PDFs auf, die Leute hochgeladen haben; ob ein Upload erlaubt war, ist nicht immer klar.",
+  "other.look": "Auf %s nach diesem Set suchen",
+  "other.get": "Von %s für dieses Set herunterladen",
+  "other.enable": "Für alle Sets einschalten",
+  "other.open": "Woanders nachsehen",
+  "other.dialog_title": "Andere Quellen für Set %s",
+  "other.kept": "Set %s ist mit Name und Bild gespeichert, aber die eingeschalteten Quellen haben keine Anleitung dafür.",
+  "other.looking": "Frage %s nach diesem Set …",
+  "other.found_pages": "%s hat Scans für dieses Set (Seiten: %d).",
+  "other.found_pdfs": "%s hat PDF-Anleitungen für dieses Set (Dateien: %d).",
+  "other.none": "%s hat nichts für dieses Set.",
+  "other.unreachable": "%s war nicht erreichbar. Versuche es später noch einmal.",
+  "other.look_failed": "%s konnte nicht gefragt werden.",
+  "other.downloading": "Lade von %s herunter …",
+  "other.download_failed": "Der Download von %s hat nicht geklappt.",
+  "other.enabled": "%s ist jetzt für alle Sets eingeschaltet.",
+  "other.enable_env": "Diesen Schalter setzt die Umgebung des Containers; ändere ihn dort.",
+  "other.enable_failed": "Die Einstellung konnte nicht geändert werden.",
+  "other.network": "Der Server war nicht erreichbar. Prüfe die Verbindung und versuche es noch einmal."
+}

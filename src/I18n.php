@@ -39,6 +39,8 @@ final class I18n
         'add.searching', 'add.search_question', 'add.search_none', 'add.search_no_catalog', 'add.search_year', 'add.search_all_years',
         'manual.error.name', 'manual.error.brand_name', 'manual.error.exists', 'manual.error.failed', 'manual.saving',
         'count.set', 'count.sets', 'pwa.offline', 'pwa.updated',
+        'other.dialog_title', 'other.kept', 'other.looking', 'other.found_pages', 'other.found_pdfs', 'other.none', 'other.unreachable',
+        'other.look_failed', 'other.downloading', 'other.download_failed', 'other.enabled', 'other.enable_env', 'other.enable_failed', 'other.network',
     ];
 
     /** @var array<string, array<string, string>> */

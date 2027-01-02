@@ -94,11 +94,12 @@ final class Page
             'nSold' => $nSold,
             'nVisible' => count($matching),
             'sources' => array_keys(array_filter($sources)),
+            'offered' => SourceChain::offered($sources),
             // every brand for adding by hand, and the brands of the sets for the filter (#61)
             'brands' => (new Brands($library->dataDir))->all(),
             'setBrands' => array_unique(array_column($all, 'brand_name', 'brand')),
             'tagGroups' => (new Tags($library))->groups(),
-        ], $i18n, $cookie, $assetVersion, 'sets', ['js/app.js'], null, $mode);
+        ], $i18n, $cookie, $assetVersion, 'sets', ['js/other-sources.js', 'js/app.js'], null, $mode);
     }
 
     /** The order of the collection page (#151): the choice of advanced mode (?sort=, else the cookie), else the set number. */
@@ -145,9 +146,10 @@ final class Page
      * from ?offset=, the offset of the one after (null on the last page) and the number of matches.
      *
      * @param array<string, mixed> $query q, brand, tag, offset
+     * @param array<string, bool> $sources source name => enabled, for the offer of switched-off sources (#225)
      * @return array{html: string, next: ?int, count: int, sold: int}
      */
-    public static function setCards(Library $library, I18n $i18n, array $cookie, ?Mode $mode, array $query): array
+    public static function setCards(Library $library, I18n $i18n, array $cookie, ?Mode $mode, array $query, array $sources = []): array
     {
         $mode ??= new Mode('');
         $advanced = $mode->advanced($cookie);
@@ -159,7 +161,7 @@ final class Page
         $tagGroups = (new Tags($library))->groups();
         $html = '';
         foreach (array_slice($matching, $offset, self::SETS_PAGE) as $i => $set) {
-            $html .= self::include(__DIR__ . '/templates/set-card.php', ['set' => $set, 'eager' => $offset === 0 && $i < self::EAGER_CARDS, 'tagGroups' => $tagGroups, 'advanced' => $advanced, 'e' => $e, 't' => $t]);
+            $html .= self::include(__DIR__ . '/templates/set-card.php', ['set' => $set, 'eager' => $offset === 0 && $i < self::EAGER_CARDS, 'tagGroups' => $tagGroups, 'advanced' => $advanced, 'offered' => SourceChain::offered($sources), 'e' => $e, 't' => $t]);
         }
         $end = $offset + self::SETS_PAGE;
         return ['html' => $html, 'next' => count($matching) > $end ? $end : null, 'count' => count($matching), 'sold' => count(array_filter($all, fn (array $s): bool => $s['sold']))];

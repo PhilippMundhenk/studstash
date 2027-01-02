@@ -44,7 +44,61 @@ final class SourceChain implements Source
         if ($only !== null && !($enabled[$only] ?? false)) {
             return null;
         }
-        $all = [
+        $sources = [];
+        foreach (self::makers($config, $http, $log) as $name => $make) {
+            if ($enabled[$name] && ($only === null || $only === $name)) {
+                $sources[] = $make();
+            }
+        }
+        return new self($sources, $log, SourceStats::forDataDir($config->dataDir));
+    }
+
+    /**
+     * The sources that may be asked for one set on the person's click although they are switched
+     * off (#225); lego.com is always on and COBI's manuals have their own switch.
+     */
+    public const OFFERED = ['archive.org', 'brickinstructions.com'];
+
+    /**
+     * The sources of OFFERED that are switched off, with the settings key that switches each on
+     * (name => key), for the offer on sets without instructions (#225).
+     *
+     * @param array<string, bool> $enabled as enabled() gives it
+     * @return array<string, string>
+     */
+    public static function offered(array $enabled): array
+    {
+        $keys = ['archive.org' => 'archive_org', 'brickinstructions.com' => 'brickinstructions'];
+        $out = [];
+        foreach (self::OFFERED as $name) {
+            if (array_key_exists($name, $enabled) && !$enabled[$name]) {
+                $out[$name] = $keys[$name];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * A chain of one source of OFFERED, also when it is switched off, for one set on the person's
+     * click (#225): the same source, client, User-Agent and pauses as when it is on. Null for any
+     * other name.
+     */
+    public static function once(Config $config, HttpClient $http, ?Log $log, string $name): ?self
+    {
+        $source = self::offeredSource($config, $http, $log, $name);
+        return $source === null ? null : new self([$source], $log, SourceStats::forDataDir($config->dataDir));
+    }
+
+    /** The source of OFFERED by that name, also when it is switched off (#225); null for any other name. */
+    public static function offeredSource(Config $config, HttpClient $http, ?Log $log, string $name): ?Source
+    {
+        return in_array($name, self::OFFERED, true) ? self::makers($config, $http, $log)[$name]() : null;
+    }
+
+    /** @return array<string, \Closure(): Source> every built-in source by name, in the order of NAMES */
+    private static function makers(Config $config, HttpClient $http, ?Log $log): array
+    {
+        return [
             'lego.com' => fn (): Source => new LegoSource($http, $config->legoBaseUrl(), $config->legoLocale()),
             'archive.org' => fn (): Source => new ArchiveOrgSource($http, $config->baseUrl('sources', 'archive_org_base_url')),
             'brickinstructions.com' => fn (): Source => new BrickInstructionsSource(
@@ -63,13 +117,6 @@ final class SourceChain implements Source
                 (bool) $config->get('sources', 'cobi_manuals'),
             ),
         ];
-        $sources = [];
-        foreach ($all as $name => $make) {
-            if ($enabled[$name] && ($only === null || $only === $name)) {
-                $sources[] = $make();
-            }
-        }
-        return new self($sources, $log, SourceStats::forDataDir($config->dataDir));
     }
 
     public function name(): string
@@ -82,6 +129,7 @@ final class SourceChain implements Source
         $tried = [];
         $name = null;
         $partial = null;
+        $unknown = null;
         foreach ($this->sources as $source) {
             // COBI's catalog only knows COBI sets: not asked (nor logged) for any other brand (#62)
             if ($source instanceof CobiSource && $id->brand !== 'cobi') {
@@ -91,21 +139,31 @@ final class SourceChain implements Source
                 $found = $source->lookup($id);
             } catch (SourceException $e) {
                 $tried[] = $source->name() . ': ' . $e->getMessage();
-                $this->log?->line($id->id(), 'ERROR: ' . end($tried));
-                $this->count($source, $id, 'fail');
+                // a source that answered "not here" (#225) is logged as such, not as an error
+                $this->log?->line($id->id(), ($e->unknown() ? '' : 'ERROR: ') . end($tried));
+                $this->count($source, $id, $e->unknown() ? 'none' : 'fail');
+                $unknown = ($unknown ?? true) && $e->unknown();
+                continue;
+            }
+            $this->count($source, $id, $found->hasInstructions() ? 'ok' : 'none');
+            if ($found->hasInstructions()) {
+                return $this->winner($found, $name ?? $found->name, $partial, $tried);
+            }
+            if ($found->name === null && $found->assets === []) {
+                // nothing about the set at all is no partial answer (#225)
+                $tried[] = $source->name() . ': nothing about the set on the page';
+                $this->log?->line($id->id(), end($tried));
+                $unknown ??= true;
                 continue;
             }
             $name ??= $found->name;
-            $this->count($source, $id, $found->hasInstructions() ? 'ok' : 'none');
-            if ($found->hasInstructions()) {
-                return $this->winner($found, $name, $partial, $tried);
-            }
             $tried[] = $source->name() . ': no instructions on the page';
             $this->log?->line($id->id(), end($tried));
             $partial ??= $found;
         }
         if ($partial === null) {
-            throw new SourceException('no source knows this set (' . implode('; ', $tried) . ')');
+            // every source answered that it does not have the set: UNKNOWN; any failure: not
+            throw new SourceException('no source knows this set (' . implode('; ', $tried) . ')', ($unknown ?? false) ? SourceException::UNKNOWN : 0);
         }
         return new SourceResult($name, $partial->pageUrl, $partial->assets, $partial->source, $partial->pictures, [], 0, $tried, $partial->fileNames, [], $partial->optional);
     }

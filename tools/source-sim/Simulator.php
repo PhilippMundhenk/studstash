@@ -20,7 +20,8 @@ require_once __DIR__ . '/BrickognizeSim.php';
  *  - archive.org's advanced search, metadata and download endpoints;
  *  - brickinstructions.com's set pages and page scans (JPEG).
  * Sets come from sets.json; per set an index status, an og:title-only page, missing files, an
- * archive item and scans can be simulated (see the keys there). Unknown sets get a 404.
+ * archive item, scans and lego.com's generic page (#225) can be simulated (see the keys there).
+ * Unknown sets get a 404.
  *  - Rebrickable's CSV dumps (cdn.rebrickable.com/media/downloads/<table>.csv.gz) from the small
  *    synthetic tables in rebrickable/, with a Last-Modified header, and the pictures they link to.
  *    Below /broken/ a GET of inventory_parts fails with HTTP 500 (HEAD works), below /corrupt/ the
@@ -163,6 +164,9 @@ final class Simulator
         if (isset($set['index_status'])) {
             return [(int) $set['index_status'], 'text/html', 'simulated failure'];
         }
+        if (!empty($set['generic'])) {
+            return $this->genericPage($number, $base);
+        }
         $name = (string) $set['name'];
         if (($set['shape'] ?? '') === 'json') {
             return $this->jsonPage($number, $set, $base);
@@ -229,6 +233,25 @@ final class Simulator
 "
             . '<script id="__NEXT_DATA__" type="application/json">' . json_encode($next, JSON_UNESCAPED_SLASHES) . "</script>
 ";
+        return [200, 'text/html; charset=utf-8', $html . '</body></html>'];
+    }
+
+    /**
+     * lego.com's answer for a set it does not know (#225, seen for 2847 on 2027-01-02): 200 with a
+     * generic page whose JSON has an empty set number, no name and no booklets, the number only in
+     * the query key, and a generic og:title.
+     *
+     * @return array{0: int, 1: string, 2: string}
+     */
+    private function genericPage(string $number, string $base): array
+    {
+        $data = ['__typename' => 'CS_BuildingInstructionData', 'name' => '', 'setNumber' => '', 'year' => '', 'setImage' => ['src' => "$base/cdn/cs/set/assets/blt0000/one_missing_brick.webp"], 'buildingInstructions' => []];
+        $next = ['props' => ['pageProps' => ['initialApolloState' => ['customerService' => [
+            'getBuildingInstructionsForSet({"setNumber":"' . $number . '"})' => ['status' => 'ok', 'data' => $data],
+        ]]]]];
+        $html = '<!doctype html><html><head><meta property="og:title" content="Building Instructions | Official Shop">'
+            . "<title>Building Instructions</title></head><body>\n"
+            . '<script id="__NEXT_DATA__" type="application/json">' . json_encode($next, JSON_UNESCAPED_SLASHES) . "</script>\n";
         return [200, 'text/html; charset=utf-8', $html . '</body></html>'];
     }
 

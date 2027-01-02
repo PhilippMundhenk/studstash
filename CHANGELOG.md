@@ -37,6 +37,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Switched-off sources on the person's click (#225): when the switched-on sources have no instructions for a LEGO set,
+  the add dialog and the card of a set without instructions (advanced mode) name brickinstructions.com (and archive.org
+  when it is off) with the reason why it is off, and offer *Look on … for this set* (one lookup, nothing downloaded),
+  then *Download from … for this set* (this set only), or *Switch on for every set*. Nothing is fetched without the click.
 - `integrations.studbench_url` (#219): the address *Open in Studbench* links open, editable on the settings page (read-only
   when `STUDSTASH_INTEGRATIONS_STUDBENCH_URL` is set); empty falls back to the first allowed address, and its origin is allowed automatically.
 - The set page shows all pictures of a set (#217), credits Rebrickable's, and has a *LEGO shop page* button
@@ -300,6 +304,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Old sets such as 2847 are no longer "not found" (#225): lego.com's generic page for a set it does not know (no
+  booklets, an empty set number) counts as "lego.com does not know this set", so a set the Rebrickable catalog knows is
+  kept with the catalog's name and picture, marked without instructions and checked again later; a generic page's
+  og:title is never taken as the name. Sources that answer "not here" are logged and counted as such, not as errors.
 - COBI sets work with COBI's new shop on cobi.com (#207): names and box pictures come from the shop's product
   sitemap (at most once a day, one request at a time, `Retry-After` honoured after a 429, cached). COBI offers no
   manuals online since December 2026, so their download is switched off (`sources.cobi_manuals`, default false); a

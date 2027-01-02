@@ -14,6 +14,7 @@
  * @var int $nSold
  * @var int $nVisible
  * @var list<string> $sources the enabled sources, offered in advanced mode (#52)
+ * @var array<string, string> $offered the switched-off sources that might have a set without instructions (#225)
  * @var array<string, string> $brands slug => name, every brand (adding by hand, #61)
  * @var array<string, string> $setBrands slug => name, the brands of the sets (the filter, #61)
  * @var array<string, array{name: string, mandatory: bool, values: list<string>}> $tagGroups (#20)
@@ -150,6 +151,7 @@ $autoNames = array_map(static fn (string $slug): string => $brandLabel($slug, $b
         <div id="add-choices" class="add-choices" role="group" aria-label="<?= $t('add.choose_label') ?>" hidden></div>
         <div id="add-copies" class="add-choices" hidden></div>
         <div id="add-tags" class="add-tags" hidden></div>
+        <?php if ($advanced && $offered !== []) { include __DIR__ . '/other-sources.php'; } ?>
         <div class="dialog-actions">
             <button id="add-cancel" class="btn btn-big" type="button"><?= $t('add.cancel') ?></button>
             <button id="add-submit" class="btn btn-primary btn-big" type="submit"><?= $t('add.submit') ?></button>
@@ -223,5 +225,14 @@ $autoNames = array_map(static fn (string $slug): string => $brandLabel($slug, $b
         </div>
     </form>
 </dialog>
+<?php if ($advanced && $offered !== []): /* the switched-off sources for one set without instructions (#225) */ ?>
+<dialog id="other-dialog" class="dialog" aria-labelledby="other-dialog-title">
+    <h2 id="other-dialog-title" class="dialog-title"></h2>
+    <?php include __DIR__ . '/other-sources.php'; ?>
+    <div class="dialog-actions">
+        <button id="other-close" class="btn btn-big" type="button"><?= $t('add.close') ?></button>
+    </div>
+</dialog>
+<?php endif; ?>
 <script id="tag-groups" type="application/json"><?= json_encode($tagGroups, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 </main>

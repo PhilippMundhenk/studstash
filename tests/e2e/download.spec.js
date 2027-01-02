@@ -232,7 +232,12 @@ test('invalid input is refused before anything is fetched', async ({ page }) => 
 
 test('a set that no source has instructions for is kept and says so', async ({ page }) => {
   await page.goto('/');
-  await addAndReload(page, '10004');
+  await add(page, '10004');
+  // advanced mode: the dialog stays and names the switched-off sources (#225); Close shows the set
+  await expect(page.locator('#add-dialog [data-other] .other-kept')).toHaveText('Set 10004 is kept with its name and picture, but the sources that are switched on have no instructions for it.');
+  const reloaded = page.waitForEvent('load');
+  await page.locator('#add-cancel').click();
+  await reloaded;
   const card = page.locator('.card[data-id="lego/10004"]');
   await expect(card.locator('.card-title')).toHaveText('Retired Set');
   await expect(card.locator('a.instruction')).toHaveCount(0);
@@ -378,7 +383,11 @@ test('a set from the lego.com page of December 2026 gets its booklets in order, 
 
 test('a set whose page has no booklets yet is kept without instructions (#211)', async ({ page }) => {
   await page.goto('/');
-  await addAndReload(page, '10033');
+  await add(page, '10033');
+  await expect(page.locator('#add-dialog [data-other]')).toBeVisible();
+  const reloaded = page.waitForEvent('load');
+  await page.locator('#add-cancel').click();
+  await reloaded;
   await expect(page.locator('.card[data-id="lego/10033"] .card-title')).toHaveText('Json Without Booklets');
   expect(readData('sets/lego/10033/set.txt')).toContain('instructions_missing: ');
   expect(log()).toContain('[lego/10033] lego.com: no instructions on the page');

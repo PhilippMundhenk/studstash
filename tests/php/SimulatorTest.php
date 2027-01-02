@@ -83,6 +83,16 @@ final class SimulatorTest extends TestCase
         $this->assertStringContainsString('og:title" content="Only In Og Title"', $body);
     }
 
+    public function testTheGenericPageOfASetLegoComDoesNotKnow(): void
+    {
+        [$status, , $body] = $this->sim->handle('GET', '/en-us/service/building-instructions/6093', 'http://sim');
+        $this->assertSame(200, $status);
+        $this->assertStringContainsString('"setNumber":""', $body);
+        $this->assertStringContainsString('"buildingInstructions":[]', $body);
+        $this->assertStringContainsString('og:title" content="Building Instructions | Official Shop"', $body);
+        $this->assertStringContainsString('Old Saucer', $this->sim->handle('GET', '/lego_instructions/set/6093', 'http://sim')[2], 'the scan archive has it');
+    }
+
     public function testFailuresAndUnknownPaths(): void
     {
         $this->assertSame(500, $this->sim->handle('GET', '/de-de/service/building-instructions/10005', 'http://sim')[0]);

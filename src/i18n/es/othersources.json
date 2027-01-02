@@ -1,0 +1,23 @@
+{
+  "other.title": "Quizá esté en otro sitio",
+  "other.intro": "Estas fuentes están desactivadas, así que Studstash no les ha preguntado. Solo pregunta a una cuando haces clic, y solo por este set.",
+  "other.reason.archive_org": "Desactivada en los ajustes. archive.org guarda PDF de instrucciones que subió la gente; no siempre está claro si la subida estaba permitida.",
+  "other.look": "Buscar este set en %s",
+  "other.get": "Descargar de %s para este set",
+  "other.enable": "Activar para todos los sets",
+  "other.open": "Buscar en otros sitios",
+  "other.dialog_title": "Otros sitios para el set %s",
+  "other.kept": "El set %s se guarda con su nombre e imagen, pero las fuentes activadas no tienen instrucciones para él.",
+  "other.looking": "Preguntando a %s por este set …",
+  "other.found_pages": "%s tiene escaneos de este set (páginas: %d).",
+  "other.found_pdfs": "%s tiene instrucciones en PDF de este set (archivos: %d).",
+  "other.none": "%s no tiene nada para este set.",
+  "other.unreachable": "No se pudo contactar con %s. Inténtalo más tarde.",
+  "other.look_failed": "No se pudo preguntar a %s.",
+  "other.downloading": "Descargando de %s …",
+  "other.download_failed": "La descarga de %s no funcionó.",
+  "other.enabled": "%s está ahora activada para todos los sets.",
+  "other.enable_env": "El entorno del contenedor fija este ajuste; cámbialo allí.",
+  "other.enable_failed": "No se pudo cambiar el ajuste.",
+  "other.network": "No se pudo contactar con el servidor. Comprueba la conexión e inténtalo de nuevo."
+}

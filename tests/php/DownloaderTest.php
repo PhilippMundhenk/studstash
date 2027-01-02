@@ -552,4 +552,68 @@ final class DownloaderTest extends TestCase
         $this->assertStringNotContainsString('/media/sets/10032', $this->logText());
         $this->assertFileDoesNotExist("{$this->dir}/sets/lego/10032/catalog-image.png");
     }
+
+    public function testAnOldSetOnLegoComsGenericPageIsKeptFromTheCatalog(): void
+    {
+        // #225: 2847 answered with a generic page and ended as "not found" although the catalog knows it
+        $catalog = $this->catalog("6093-1,Old Saucer,1979,1,45,SIM/6093_cat.jpg\n");
+        $r = $this->chain(false, $catalog)->download(SetId::parse('6093'));
+        $this->assertSame(['ok' => true, 'error' => null, 'downloaded' => 0, 'failed' => 0, 'no_instructions' => true, 'source' => 'rebrickable-catalog'], $r);
+        $meta = $this->setTxt('lego/6093');
+        $this->assertStringContainsString("name: Old Saucer\n", $meta);
+        $this->assertStringContainsString("image: catalog-image.png\n", $meta);
+        $this->assertStringContainsString('instructions_missing: ' . gmdate('Y-m-d') . "\n", $meta);
+        $this->assertStringNotContainsString('Building Instructions', $meta, 'never the generic og:title');
+        $this->assertStringContainsString('[lego/6093] lego.com: does not know the set', $this->logText());
+        $this->assertStringContainsString("[lego/6093] no source has the set, using the catalog entry 'Old Saucer'", $this->logText());
+        $this->assertTrue($this->lib->list()[0]['no_instructions']);
+
+        // the scans come later (switched on, or on the person's click): the set keeps its name and gets them
+        $again = $this->chain(true, $catalog)->download(SetId::parse('6093'));
+        $this->assertSame(['ok' => true, 'no_instructions' => false, 'source' => 'brickinstructions.com'], array_intersect_key($again, ['ok' => 1, 'no_instructions' => 1, 'source' => 1]));
+        $meta = $this->setTxt('lego/6093');
+        $this->assertStringContainsString("name: Old Saucer\n", $meta);
+        $this->assertStringContainsString("instruction: scans.pdf\n", $meta);
+        $this->assertStringContainsString('instructions_arrived: ', $meta);
+        $this->assertStringNotContainsString('instructions_missing', $meta);
+    }
+
+    public function testAGenericPageWithoutACatalogEntryIsNotFound(): void
+    {
+        $r = $this->chain()->download(SetId::parse('6093'));
+        $this->assertFalse($r['ok']);
+        $this->assertStringStartsWith('no source knows this set', (string) $r['error']);
+        $this->assertSame('not_found', \Studstash\Api::errorKind((string) $r['error']));
+        $this->assertSame([], $this->lib->list());
+    }
+
+    public function testAnEmptyAnswerOfASingleSourceFallsBackToTheCatalog(): void
+    {
+        $empty = new class implements Source {
+            public function name(): string
+            {
+                return 'empty';
+            }
+
+            public function lookup(SetId $id): SourceResult
+            {
+                return new SourceResult(null, 'http://x', []);
+            }
+        };
+        $r = $this->downloader($empty)->download(SetId::parse('6093'));
+        $this->assertSame('no asset URLs found: set may be retired or the page format changed', $r['error']);
+        $http = new HttpClient(5, 0);
+        $kept = (new Downloader($this->lib, $empty, $http, $this->log, $this->catalog("6093-1,Old Saucer,1979,1,45,SIM/6093_cat.jpg\n")))->download(SetId::parse('6093'));
+        $this->assertSame([true, true, 'rebrickable-catalog'], [$kept['ok'], $kept['no_instructions'], $kept['source']]);
+        $this->assertStringContainsString('[lego/6093] found on empty: nothing about the set', $this->logText());
+    }
+
+    public function testAnExistingFolderKeepsItsNameWhenTheCatalogStepsIn(): void
+    {
+        // a folder of an earlier version, without the fields of #212 and #217
+        $this->file('sets/lego/6093/set.txt', "name: My saucer\nadded: 2026-01-01\n");
+        $catalog = $this->catalog("6093-1,Old Saucer,1979,1,45,SIM/6093_cat.jpg\n");
+        $this->assertTrue($this->chain(false, $catalog)->download(SetId::parse('6093'))['ok']);
+        $this->assertSame('My saucer', $this->lib->list()[0]['title']);
+    }
 }
