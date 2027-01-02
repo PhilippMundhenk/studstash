@@ -101,7 +101,7 @@ hour) queues such sets in the download queue, so they are looked up one at a tim
 - Sets marked by hand as having no instructions online (#132) and brands without an online source are
   skipped. The status page lists the sets with their last and next check and a *Check again now*
   button (advanced mode; `POST api.php?action=recheck`, refused in simple mode). When instructions
-  arrive, the log says `new instructions arrived from <source>` and the set shows "New instructions".
+  arrive, the log says `new instructions arrived from <source>` (no badge on the card since #228).
 - `recheck.enabled` (default true) switches it off. State: `<data>/recheck.tsv` (id, since, last,
   next, checks) and `<data>/recheck.txt`.
 

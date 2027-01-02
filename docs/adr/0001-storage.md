@@ -128,7 +128,7 @@ migrated_from: data.json
   `brickinstructions.com`, or `manual` for sets added by hand; `source_url` is the page. A set that
   no source has instructions for gets `instructions_missing: <date of the check>` instead of
   failing, and keeps its name and pictures. When instructions come later for such a set (#212),
-  `instructions_arrived: <date>` replaces it; the card shows "New instructions" for 30 days. Page scans (`scan-001.jpg`, ...) are made into
+  `instructions_arrived: <date>` replaces it (a record only: the card's "New instructions" badge was removed in #228). Page scans (`scan-001.jpg`, ...) are made into
   `scans.pdf` with the first page as `scans.jpg`, and `scan_pages` counts them.
 - Brands without an online catalog (most non-LEGO brands, #21) are added by hand: the add dialog
   creates the folder and `set.txt` and stores uploaded PDFs or photos of a paper booklet as

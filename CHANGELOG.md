@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The "New instructions" badge on the set cards; instructions that arrive later no longer mark the card (#228).
+
 ### Deprecated
 
 - The image name `ghcr.io/philippmundhenk/legoinstructionsdownloader` is still published with every release as an

@@ -203,9 +203,11 @@ test('sets without instructions are listed with their next check; a later check 
   expect(readData('sets/lego/10002/set.txt')).toContain(`instructions_arrived: ${day()}`);
   expect(log()).toContain('[lego/10002] new instructions arrived from lego.com');
   await page.goto('/');
-  await expect(page.locator('.card[data-id="lego/10002"] .new-instructions-badge')).toHaveText('New instructions');
+  // #228: no "New instructions" badge on the card
+  await expect(page.locator('.card[data-id="lego/10002"]')).toBeVisible();
+  await expect(page.locator('.card[data-id="lego/10002"]')).not.toContainText('New instructions');
   await page.goto('/set.php?id=lego%2F10002');
-  // #217: the sentence is gone from the set page, the badge on the card stays
+  // #217: the sentence is gone from the set page
   await expect(page.locator('.set-title')).toHaveText('Tiny Car');
   await expect(page.locator('#set-new-instructions')).toHaveCount(0);
   // the next run drops it from the list

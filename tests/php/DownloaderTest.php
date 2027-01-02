@@ -110,7 +110,7 @@ final class DownloaderTest extends TestCase
         $this->assertStringContainsString('instructions_arrived: ' . gmdate('Y-m-d') . "\n", $meta);
         $this->assertStringNotContainsString('instructions_missing', $meta);
         $this->assertStringContainsString('[lego/10002] new instructions arrived from lego.com', $this->logText());
-        $this->assertSame(gmdate('Y-m-d'), $this->lib->list()[0]['new_instructions']);
+        $this->assertArrayNotHasKey('new_instructions', $this->lib->list()[0], 'no "New instructions" badge (#228)');
 
         // a set that had its instructions all along is not "new"
         $this->downloader()->download(SetId::parse('10001'));
