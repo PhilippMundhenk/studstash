@@ -28,12 +28,12 @@ if (($_GET['fragment'] ?? '') === '1') {
     // the next cards for the infinite scrolling and the filters (#124)
     header('Content-Type: application/json');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode(Page::setCards($library, new I18n($locale), $_COOKIE, Mode::fromConfig($config), $_GET));
+    echo json_encode(Page::setCards($library, new I18n($locale), $_COOKIE, Mode::fromConfig($config), $_GET, SourceChain::enabled($config)));
     return;
 }
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
-$version = (string) max(array_map(fn (string $f): int => @filemtime(__DIR__ . "/$f") ?: 1, ['js/chrome.js', 'js/lists.js', 'js/app.js', 'css/main.css']));
+$version = (string) max(array_map(fn (string $f): int => @filemtime(__DIR__ . "/$f") ?: 1, ['js/chrome.js', 'js/lists.js', 'js/other-sources.js', 'js/app.js', 'css/main.css']));
 echo Page::index($library, new I18n($locale), $_COOKIE, $version, Mode::fromConfig($config), SourceChain::enabled($config), $_GET);

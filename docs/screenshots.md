@@ -52,6 +52,14 @@ doing until all are finished (#116).
 | --- | --- |
 | ![Several sets in the add dialog](screenshots/add-queue-light.png) | ![Several sets in the add dialog, dark](screenshots/add-queue-dark.png) |
 
+When the switched-on sources have nothing for a set, advanced mode names the switched-off sources
+with the reason why each is off; one click asks one of them about this set, a second downloads it
+from there for this set only (#225).
+
+| Light | Dark |
+| --- | --- |
+| ![Switched-off sources in the add dialog](screenshots/add-other-light.png) | ![Switched-off sources in the add dialog, dark](screenshots/add-other-dark.png) |
+
 ## Parts
 
 The parts of all owned sets, per part and colour, with picture, colour, the sets they come from and

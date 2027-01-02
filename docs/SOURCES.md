@@ -21,7 +21,35 @@ The first source with at least one PDF (or booklet scan) wins. A source that fai
 pictures is logged with its reason (`[lego/6081] ERROR: lego.com: failed to fetch ... (HTTP 404)`)
 and the next one is asked. Pictures and the name of an earlier source are kept when a later one
 brings the instructions. If no source knows the set at all, the download fails with every reason
-listed, and no folder is created.
+listed, and no folder is created, unless the Rebrickable catalog knows the set: then it is kept with
+the catalog's name and picture and `instructions_missing:` (#212, #217). An answer with nothing about
+the set (no name, no files, #225) counts as "does not know the set", not as a partial answer. A source
+that answers "not here" (HTTP 404 of the scan archive, no archive.org item, lego.com's generic page) is
+logged without `ERROR:` and counted as `none` on the status page; only failures count as `fail`.
+
+## Switched-off sources, on the person's click (#225)
+
+When the switched-on sources have no instructions for a LEGO set, the add dialog (after "not found",
+or after the set was kept without instructions) and the card of a set without
+instructions (advanced mode, *Look in other places*) name the switched-off sources that might have
+it, in advanced mode: brickinstructions.com (off by default) and archive.org when it was switched off. Each comes
+with the short reason why it is off (for brickinstructions.com the one of "Why it is off by
+default" below). Nothing is fetched from them without a click:
+
+- *Look on <source> for this set*: `POST api.php?action=source_look` with `set_id` and `source` asks
+  that one source about this one set, with the same requests, User-Agent and pauses it uses when it is
+  on (brickinstructions.com: one page; archive.org: the search and the item's file list). The answer
+  says what is there (`found`, `pages` of scans, `pdfs`; `reason: none` when the source has nothing,
+  `failed` when it could not be reached); nothing is downloaded.
+- *Download from <source> for this set*: `POST api.php?action=download` with `source` and `once=1`
+  downloads the set from that source only, for this request only; the switch in `config.json` stays off.
+- *Switch on for every set*: the setting `sources.<key>` through `settings-api.php` (advanced mode,
+  the PIN and the same-origin rules of the settings page; a key set by the environment answers that
+  it must be changed there).
+
+Both endpoints are advanced mode only (HTTP 403 `simple_mode`); simple mode does not show the offer
+(no admin hints in simple mode, docs/UX.md). The opt-in stays an opt-in: the offer only
+makes the choice visible.
 
 `set.txt` records the winner: `source: archive.org` and `source_url: <page of the item>`. A set that
 already has PDFs keeps its `source` when a later download finds nothing new.
@@ -160,6 +188,14 @@ already complete is not looked up again unless the user asks.
   request carries the honest User-Agent below.
 - Sets before about 2000 have no instructions there ("noResults"): the page answers 200 without PDFs,
   so the chain goes on.
+- **The generic page (checked 2027-01-02, #225):** for a set it does not know (2847, for example) the
+  page answers 200 with a generic page: no `pdfUrl`, an empty `"setNumber":""` and no name. A page with
+  no booklets, no pictures and neither a JSON object nor a name anchored on the set's number is read as
+  "lego.com does not know this set" (logged `[lego/2847] lego.com: does not know the set: … is a
+  generic page without set 2847`, counted as `none`, not as a failure), and its `og:title` is never
+  taken as the set's name. The JSON of another set number on a page is not used either. When the
+  Rebrickable catalog knows the set, it is kept with the catalog's name and picture and
+  `instructions_missing:`, and the re-check (#212) asks again later.
 - robots.txt does not disallow `/service/`. The product pages (`/product/<n>`) sit behind a
   Cloudflare challenge and are not used.
 - **Booklet covers (checked 2026-12-25, #217):** a booklet's cover is at

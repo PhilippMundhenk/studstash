@@ -34,11 +34,11 @@ final class ArchiveOrgSource implements Source
         $number = $id->baseNumber();
         $doc = self::pickItem($this->search($number), $number);
         if ($doc === null) {
-            throw new SourceException("no item with $number and LEGO in its title");
+            throw new SourceException("no item with $number and LEGO in its title", SourceException::UNKNOWN);
         }
         $files = $this->pdfFiles($doc['identifier']);
         if ($files === []) {
-            throw new SourceException("item {$doc['identifier']} has no PDF");
+            throw new SourceException("item {$doc['identifier']} has no PDF", SourceException::UNKNOWN);
         }
         $item = rawurlencode($doc['identifier']);
         $assets = array_map(

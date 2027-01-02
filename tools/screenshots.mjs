@@ -113,6 +113,16 @@ const SCREENS = [
     await page.locator('#add-submit').click();
     await page.locator('#add-jobs li').nth(2).waitFor();
   }],
+  // a set the switched-on sources do not know: the switched-off ones, asked on a click (#225, advanced mode)
+  ['add-other', 'desktop', async (page) => {
+    await advanced(page);
+    await page.reload();
+    await page.locator('#add-open').click();
+    await page.locator('#add-number').fill('6082');
+    await page.locator('#add-submit').click();
+    await page.locator('#add-dialog .other-look').click();
+    await page.locator('#add-dialog .other-get:not([hidden])').waitFor();
+  }],
   ['parts', 'desktop', async (page) => {
     await page.goto(BASE + '/parts.php');
     await page.waitForLoadState('networkidle');

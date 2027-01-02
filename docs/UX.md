@@ -56,6 +56,11 @@ after the things they add to.
   control is simply not there.
 - Every change or deletion is checked on the server as well (403 `simple_mode`). Deleting asks for
   confirmation and names what is deleted.
+- Nothing is fetched from a source that is switched off without a click (#225). Where the switched-on
+  sources have no instructions (the add dialog, the card of a set without instructions), advanced mode
+  names the switched-off sources with the short reason why each is off and offers, per source, *Look on
+  … for this set* (say what was found: "brickinstructions.com has scans for this set (pages: 2)"), then
+  *Download from … for this set*, and *Switch on for every set*. Simple mode shows none of it (#130).
 
 ## 6. Words
 

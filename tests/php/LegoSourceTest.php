@@ -110,7 +110,9 @@ final class LegoSourceTest extends TestCase
         $this->assertSame([false, false, false, false, false, true], array_column($found['booklets'], 'extra'));
         $this->assertSame(["$img/products/pdf/90001/7000001.png", "$img/products/pdf/90001/7000002.png", null, null, null, "$img/products/pdf/90001/7000003.png"], array_column($found['booklets'], 'cover'));
         $this->assertSame(['1111111.pdf'], array_map('basename', array_column(LegoSource::parseJson($html, self::BASE, '90002')['booklets'], 'pdf')));
-        $this->assertSame('Another Set', LegoSource::parseJson($html, self::BASE, '12345')['name'], 'no set with the number: the first one');
+        $this->assertSame(['name' => null, 'image' => null, 'booklets' => []], LegoSource::parseJson($html, self::BASE, '12345'), 'no set with the number: never another set\'s name or booklets (#225)');
+        $unnumbered = '<script type="application/json">{"data":{"name":"Plain","buildingInstructions":[]}}</script>';
+        $this->assertSame('Plain', LegoSource::parseJson($unnumbered, self::BASE, '12345')['name'], 'a set without a number is taken');
     }
 
     public function testJsonPagesWithoutBooklets(): void
@@ -216,5 +218,42 @@ final class LegoSourceTest extends TestCase
         $this->expectException(SourceException::class);
         $this->expectExceptionMessage('lego.com only has LEGO sets');
         $source->lookup(SetId::parse('nanoblock/NBH-1'));
+    }
+
+    public function testLegoComsGenericPageMeansItDoesNotKnowTheSet(): void
+    {
+        // #225: 2847 got a page with an empty setNumber, no name and no booklets, and a generic og:title
+        try {
+            (new LegoSource(new HttpClient(5, 0), SimServer::url()))->lookup(SetId::parse('6093'));
+            $this->fail('no exception');
+        } catch (SourceException $e) {
+            $this->assertTrue($e->unknown());
+            $this->assertStringContainsString('does not know the set: ' . SimServer::url() . '/de-de/service/building-instructions/6093 is a generic page without set 6093', $e->getMessage());
+        }
+        $page = '<meta property="og:title" content="Building Instructions">' . self::jsonPage(['' => ['name' => '', 'buildingInstructions' => []]]);
+        $http = new class ($page) extends HttpClient {
+            public function __construct(private readonly string $page)
+            {
+                parent::__construct(1, 0);
+            }
+
+            public function get(string $url): array
+            {
+                return ['status' => 200, 'body' => $this->page, 'error' => ''];
+            }
+        };
+        $this->expectException(SourceException::class);
+        $this->expectExceptionCode(SourceException::UNKNOWN);
+        (new LegoSource($http))->lookup(SetId::parse('2847'));
+    }
+
+    public function testFailuresAreNotUnknownSets(): void
+    {
+        try {
+            (new LegoSource(new HttpClient(5, 0), SimServer::url()))->lookup(SetId::parse('10005'));
+            $this->fail('no exception');
+        } catch (SourceException $e) {
+            $this->assertFalse($e->unknown());
+        }
     }
 }

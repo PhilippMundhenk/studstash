@@ -34,11 +34,12 @@ final class BrickInstructionsSource implements Source
         $response = $this->http->get($url);
         if ($response['status'] !== 200 || $response['body'] === '') {
             $why = $response['error'] !== '' ? $response['error'] : 'HTTP ' . $response['status'];
-            throw new SourceException("failed to fetch $url ($why)");
+            // a 404 is the site's answer that it has no page for the set (#225)
+            throw new SourceException("failed to fetch $url ($why)", $response['status'] === 404 ? SourceException::UNKNOWN : 0);
         }
         $scans = self::parseScans($response['body'], $this->baseUrl, $number);
         if ($scans === []) {
-            throw new SourceException("no page scans on $url");
+            throw new SourceException("no page scans on $url", SourceException::UNKNOWN);
         }
         return new SourceResult(self::parseName($response['body'], $number), $url, [], $this->name(), [], $scans, $this->delayMs);
     }

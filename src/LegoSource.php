@@ -69,6 +69,13 @@ final class LegoSource implements Source
             }
         }
         $assets = array_values(array_unique(array_merge($assets, $pictures, $legacy)));
+        // the generic page's placeholder picture (one_missing_brick) is no picture of the set
+        if ($json['booklets'] === [] && $legacy === [] && $json['name'] === null && self::anchoredName($html, $id->baseNumber()) === null) {
+            // #225: for sets it does not know (old ones such as 2847) lego.com answers 200 with a
+            // generic page: no booklets, an empty "setNumber", no name. That is "does not know the
+            // set", not a set without instructions, and the page's og:title is not the set's name.
+            throw new SourceException("does not know the set: $url is a generic page without set {$id->baseNumber()}", SourceException::UNKNOWN);
+        }
         return new SourceResult(
             $json['name'] ?? self::parseName($html, $id->baseNumber()),
             $url,
@@ -143,15 +150,20 @@ final class LegoSource implements Source
                 self::collect($decoded, $sets);
             }
         }
-        if ($sets === []) {
-            return $none;
-        }
-        $set = $sets[0];
+        // the set with the number; else one without a number, never another set's (#225)
+        $set = null;
         foreach ($sets as $candidate) {
-            if ((string) ($candidate['setNumber'] ?? '') === $number) {
+            $has = (string) ($candidate['setNumber'] ?? '');
+            if ($has === $number) {
                 $set = $candidate;
                 break;
             }
+            if ($has === '') {
+                $set ??= $candidate;
+            }
+        }
+        if ($set === null) {
+            return $none;
         }
         $host = strtolower((string) parse_url($baseUrl, PHP_URL_HOST));
         $booklets = [];
@@ -241,17 +253,25 @@ final class LegoSource implements Source
      */
     public static function parseName(string $html, string $number): ?string
     {
-        if (preg_match('/"name":"((?:[^"\\\\]|\\\\.)+)","setNumber":"' . preg_quote($number, '/') . '"/', $html, $m)) {
-            $decoded = json_decode('"' . $m[1] . '"');
-            $name = Meta::clean(is_string($decoded) ? $decoded : $m[1]);
-            if ($name !== '') {
-                return $name;
-            }
+        $name = self::anchoredName($html, $number);
+        if ($name !== null) {
+            return $name;
         }
         if (preg_match('/<meta property="og:title" content="([^"]+)"/', $html, $m)) {
             $name = Meta::clean(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             return $name !== '' ? $name : null;
         }
         return null;
+    }
+
+    /** The name next to "setNumber":"<number>" in the embedded JSON, or null. */
+    private static function anchoredName(string $html, string $number): ?string
+    {
+        if (!preg_match('/"name":"((?:[^"\\\\]|\\\\.)+)","setNumber":"' . preg_quote($number, '/') . '"/', $html, $m)) {
+            return null;
+        }
+        $decoded = json_decode('"' . $m[1] . '"');
+        $name = Meta::clean(is_string($decoded) ? $decoded : $m[1]);
+        return $name !== '' ? $name : null;
     }
 }

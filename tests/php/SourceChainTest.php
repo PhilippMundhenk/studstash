@@ -8,8 +8,10 @@ use Studstash\Config;
 use Studstash\HttpClient;
 use Studstash\Log;
 use Studstash\SetId;
+use Studstash\Source;
 use Studstash\SourceChain;
 use Studstash\SourceException;
+use Studstash\SourceResult;
 use Studstash\SourceStats;
 
 final class SourceChainTest extends TestCase
@@ -169,7 +171,62 @@ final class SourceChainTest extends TestCase
                 $this->fail('no exception');
             } catch (SourceException $e) {
                 $this->assertStringStartsWith('no source knows this set (', $e->getMessage());
+                $this->assertFalse($e->unknown(), 'a failure (HTTP 404 of lego.com, another brand) is not "does not know"');
             }
         }
+    }
+
+    public function testLegoComsGenericPageIsNoPartialAnswer(): void
+    {
+        try {
+            $this->chain()->lookup(SetId::parse('6093'));
+            $this->fail('no exception');
+        } catch (SourceException $e) {
+            $this->assertTrue($e->unknown(), 'every source answered that it does not have the set');
+            $this->assertStringContainsString('lego.com: does not know the set', $e->getMessage());
+        }
+        $this->assertStringContainsString('[lego/6093] lego.com: does not know the set', $this->logText());
+        $this->assertStringNotContainsString('ERROR', $this->logText(), 'not here is no error');
+        $lines = array_map(fn (array $r): string => "{$r['source']} {$r['set']} {$r['result']}", SourceStats::forDataDir($this->dir)->read());
+        $this->assertSame(['lego.com lego/6093 none', 'archive.org lego/6093 none'], $lines);
+        $this->assertSame('brickinstructions.com', $this->chain(true)->lookup(SetId::parse('6093'))->source);
+    }
+
+    public function testAnAnswerWithNothingAboutTheSetIsNoPartialAnswer(): void
+    {
+        $empty = new class implements Source {
+            public function name(): string
+            {
+                return 'empty';
+            }
+
+            public function lookup(SetId $id): SourceResult
+            {
+                return new SourceResult(null, 'http://x', []);
+            }
+        };
+        try {
+            (new SourceChain([$empty], $this->log))->lookup(SetId::parse('6093'));
+            $this->fail('no exception');
+        } catch (SourceException $e) {
+            $this->assertTrue($e->unknown());
+            $this->assertSame('no source knows this set (empty: nothing about the set on the page)', $e->getMessage());
+        }
+    }
+
+    public function testTheSwitchedOffSourcesThatCanBeOffered(): void
+    {
+        $this->assertSame(['brickinstructions.com' => 'brickinstructions'], SourceChain::offered(SourceChain::enabled($this->config())));
+        $off = SourceChain::enabled($this->config(['STUDSTASH_SOURCES_ARCHIVE_ORG' => '0']));
+        $this->assertSame(['archive.org' => 'archive_org', 'brickinstructions.com' => 'brickinstructions'], SourceChain::offered($off));
+        $this->assertSame([], SourceChain::offered(SourceChain::enabled($this->config(['STUDSTASH_SOURCES_BRICKINSTRUCTIONS' => '1']))));
+        $this->assertSame([], SourceChain::offered([]));
+        $http = new HttpClient(5, 0);
+        $once = SourceChain::once($this->config(), $http, $this->log, 'brickinstructions.com');
+        $this->assertSame('brickinstructions.com', $once?->name(), 'also while it is switched off');
+        $this->assertCount(3, $once->lookup(SetId::parse('6082'))->scans);
+        $this->assertNull(SourceChain::once($this->config(), $http, $this->log, 'lego.com'));
+        $this->assertNull(SourceChain::offeredSource($this->config(), $http, null, 'cobi.eu'));
+        $this->assertSame('archive.org', SourceChain::offeredSource($this->config(), $http, null, 'archive.org')?->name());
     }
 }

@@ -1,0 +1,23 @@
+{
+  "other.title": "其他地方可能有",
+  "other.intro": "这些来源已关闭，所以 Studstash 没有询问它们。只有在你点击时才会询问，而且只问这个套装。",
+  "other.reason.archive_org": "已在设置中关闭。archive.org 保存着用户上传的说明书 PDF；上传是否获得许可并不总是清楚。",
+  "other.look": "在 %s 上查找这个套装",
+  "other.get": "从 %s 下载这个套装",
+  "other.enable": "为所有套装开启",
+  "other.open": "在其他地方查找",
+  "other.dialog_title": "套装 %s 的其他来源",
+  "other.kept": "套装 %s 已保存名称和图片，但已开启的来源没有它的说明书。",
+  "other.looking": "正在向 %s 询问这个套装 …",
+  "other.found_pages": "%s 有这个套装的扫描件（页数：%d）。",
+  "other.found_pdfs": "%s 有这个套装的 PDF 说明书（文件数：%d）。",
+  "other.none": "%s 没有这个套装的任何内容。",
+  "other.unreachable": "无法连接 %s。请稍后再试。",
+  "other.look_failed": "无法询问 %s。",
+  "other.downloading": "正在从 %s 下载 …",
+  "other.download_failed": "从 %s 下载失败。",
+  "other.enabled": "%s 现在已为所有套装开启。",
+  "other.enable_env": "此开关由容器的环境设置；请在那里修改。",
+  "other.enable_failed": "无法更改设置。",
+  "other.network": "无法连接服务器。请检查网络连接后重试。"
+}

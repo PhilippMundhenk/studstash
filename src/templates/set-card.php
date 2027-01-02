@@ -1,7 +1,8 @@
 <?php
 /**
  * One set card of the collection page and of its next pages (#124). Variables: $set, $eager (a card
- * of the first screenful: its pictures load at once), $tagGroups, $advanced, $e, $t.
+ * of the first screenful: its pictures load at once), $tagGroups, $advanced, $offered (the switched-off
+ * sources that might have a set without instructions, #225), $e, $t.
  *
  * @var array<string, mixed> $set
  * @var bool $eager
@@ -99,6 +100,9 @@
             <p class="where-to-look"><?= $t('card.where_to_look') ?>
                 <?php foreach ($set['where_to_look'] as $i => $link): ?><?= $i > 0 ? ' · ' : ' ' ?><a href="<?= $e($link['url']) ?>" target="_blank" rel="noopener noreferrer"><?= $e($link['label']) ?></a><?php endforeach; ?>
             </p>
+            <?php if (($offered ?? []) !== [] && $set['brand'] === 'lego'): /* #225: ask a switched-off source about this set */ ?>
+            <button class="btn other-open" type="button" data-id="<?= $e($set['id']) ?>" data-number="<?= $e($set['number']) ?>"><?= $t('other.open') ?></button>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </li>

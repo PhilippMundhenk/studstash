@@ -1,0 +1,23 @@
+{
+  "other.title": "D'autres sources l'ont peut-être",
+  "other.intro": "Ces sources sont désactivées, Studstash ne les a donc pas interrogées. Il n'en interroge une que si tu cliques, et seulement pour ce set.",
+  "other.reason.archive_org": "Désactivée dans les réglages. archive.org conserve des PDF d'instructions mis en ligne par des particuliers ; on ne sait pas toujours si cette mise en ligne était autorisée.",
+  "other.look": "Chercher ce set sur %s",
+  "other.get": "Télécharger depuis %s pour ce set",
+  "other.enable": "Activer pour tous les sets",
+  "other.open": "Chercher ailleurs",
+  "other.dialog_title": "Autres sources pour le set %s",
+  "other.kept": "Le set %s est gardé avec son nom et son image, mais les sources activées n'ont pas d'instructions pour lui.",
+  "other.looking": "Interrogation de %s pour ce set …",
+  "other.found_pages": "%s a des scans de ce set (pages : %d).",
+  "other.found_pdfs": "%s a des instructions PDF pour ce set (fichiers : %d).",
+  "other.none": "%s n'a rien pour ce set.",
+  "other.unreachable": "%s est injoignable. Réessaie plus tard.",
+  "other.look_failed": "Impossible d'interroger %s.",
+  "other.downloading": "Téléchargement depuis %s …",
+  "other.download_failed": "Le téléchargement depuis %s n'a pas fonctionné.",
+  "other.enabled": "%s est maintenant activée pour tous les sets.",
+  "other.enable_env": "L'environnement du conteneur fixe ce réglage ; modifie-le là-bas.",
+  "other.enable_failed": "Le réglage n'a pas pu être modifié.",
+  "other.network": "Le serveur est injoignable. Vérifie la connexion et réessaie."
+}

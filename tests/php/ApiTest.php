@@ -452,4 +452,55 @@ final class ApiTest extends TestCase
         }
         $this->assertStringContainsString('pictures added by hand', (string) file_get_contents("{$this->dir}/studstash.log"));
     }
+
+    public function testASwitchedOffSourceIsAskedAboutOneSetOnlyOnRequest(): void
+    {
+        $log = fn (): string => (string) @file_get_contents("{$this->dir}/studstash.log");
+        $r = $this->post('download', ['set_id' => '6082']);
+        $this->assertSame('not_found', $r->data()['kinds']['lego/6082']);
+        $this->assertStringNotContainsString('brickinstructions', $log(), 'nothing is asked of a switched-off source without a click');
+
+        $look = $this->post('source_look', ['set_id' => '6082', 'source' => 'brickinstructions.com']);
+        $this->assertSame(['ok' => true, 'id' => 'lego/6082', 'source' => 'brickinstructions.com', 'found' => true, 'reason' => null, 'name' => 'Old Windmill', 'pdfs' => 0, 'pages' => 3], $look->data());
+        $this->assertDirectoryDoesNotExist("{$this->dir}/sets/lego/6082", 'a look downloads nothing');
+        $this->assertStringContainsString('[lego/6082] looking on brickinstructions.com for this set only, on request', $log());
+        $this->assertStringContainsString('[lego/6082] brickinstructions.com has 0 PDFs and 3 page scans', $log());
+        $this->assertSame(['found' => false, 'reason' => 'none'], array_intersect_key($this->post('source_look', ['set_id' => '6092', 'source' => 'brickinstructions.com'])->data(), ['found' => 1, 'reason' => 1]), 'a page without scans');
+        $this->assertSame(['found' => false, 'reason' => 'none'], array_intersect_key($this->post('source_look', ['set_id' => '99999', 'source' => 'brickinstructions.com'])->data(), ['found' => 1, 'reason' => 1]), 'no page');
+        $this->assertSame(['found' => false, 'reason' => 'failed'], array_intersect_key($this->post('source_look', ['set_id' => '6091', 'source' => 'brickinstructions.com'])->data(), ['found' => 1, 'reason' => 1]), 'the site fails');
+        $this->assertStringContainsString('[lego/6091] ERROR: brickinstructions.com: failed to fetch', $log());
+        $this->assertSame(['found' => true, 'pdfs' => 1, 'pages' => 0], array_intersect_key($this->post('source_look', ['set_id' => '6081', 'source' => 'archive.org'])->data(), ['found' => 1, 'pdfs' => 1, 'pages' => 1]));
+        $this->assertSame(['found' => false, 'reason' => 'none'], array_intersect_key($this->post('source_look', ['set_id' => '6086', 'source' => 'archive.org'])->data(), ['found' => 1, 'reason' => 1]), 'archive.org has no item of the set');
+        foreach ([['../x', 'brickinstructions.com', 'invalid'], ['6082', 'lego.com', 'source'], ['6082', '', 'source']] as [$id, $source, $kind]) {
+            $bad = $this->post('source_look', ['set_id' => $id, 'source' => $source]);
+            $this->assertSame([400, $kind], [$bad->status, $bad->data()['kind']]);
+        }
+
+        // two sets at once are never fetched from a switched-off source
+        $two = $this->post('download', ['set_id' => '6082, 6089', 'source' => 'brickinstructions.com', 'once' => '1']);
+        $this->assertSame([400, 'source'], [$two->status, $two->data()['kind']]);
+        $get = $this->post('download', ['set_id' => '6082', 'source' => 'brickinstructions.com', 'once' => '1', 'only_new' => '1']);
+        $this->assertSame(200, $get->status);
+        $this->assertSame(['lego/6082' => 'brickinstructions.com'], $get->data()['sources']);
+        $this->assertFileExists("{$this->dir}/sets/lego/6082/scans.pdf");
+        $this->assertStringContainsString('[lego/6082] asked for from brickinstructions.com for this set only', $log());
+        $this->assertFalse($this->api->handle('GET', 'sources', [], [])->data()['sources']['brickinstructions.com'], 'the switch stays off');
+    }
+
+    public function testSimpleModeCannotAskASwitchedOffSource(): void
+    {
+        foreach ([['source_look', ['set_id' => '6082', 'source' => 'brickinstructions.com']], ['download', ['set_id' => '6082', 'source' => 'brickinstructions.com', 'once' => '1']]] as [$action, $data]) {
+            $r = $this->post($action, $data, self::OK, []);
+            $this->assertSame([403, 'simple_mode'], [$r->status, $r->data()['kind']], $action);
+        }
+        $this->assertSame(405, $this->api->handle('GET', 'source_look', ['set_id' => '6082', 'source' => 'brickinstructions.com'], self::OK, [], [Mode::COOKIE => 'advanced'])->status);
+        $this->assertDirectoryDoesNotExist("{$this->dir}/sets/lego/6082");
+    }
+
+    public function testAnApiWithoutTheOfferedSourcesRefusesALook(): void
+    {
+        $api = new Api(new \Studstash\Library($this->dir), new \Studstash\Log("{$this->dir}/x.log"), new I18n('en'), fn () => null);
+        $r = $api->handle('POST', 'source_look', ['set_id' => '6082', 'source' => 'brickinstructions.com'], self::OK);
+        $this->assertSame([400, 'source'], [$r->status, $r->data()['kind']]);
+    }
 }
