@@ -69,7 +69,8 @@ final class LegoSource implements Source
             }
         }
         $assets = array_values(array_unique(array_merge($assets, $pictures, $legacy)));
-        if ($assets === [] && $json['name'] === null && self::anchoredName($html, $id->baseNumber()) === null) {
+        // the generic page's placeholder picture (one_missing_brick) is no picture of the set
+        if ($json['booklets'] === [] && $legacy === [] && $json['name'] === null && self::anchoredName($html, $id->baseNumber()) === null) {
             // #225: for sets it does not know (old ones such as 2847) lego.com answers 200 with a
             // generic page: no booklets, an empty "setNumber", no name. That is "does not know the
             // set", not a set without instructions, and the page's og:title is not the set's name.

@@ -52,9 +52,11 @@ final class CobiShopTest extends TestCase
         $this->assertCount(5, $this->shop('/limited')->sets(time() + 200));
         $this->assertSame(2, substr_count($this->logText(), 'answered HTTP 429'));
         // another failure waits the default time
+        // (a week after the real clock: a fixed date turned into the past on 2026-12-30 and made the list look fresh)
         @unlink("{$this->dir}/cache/cobi-shop.wait");
-        $this->assertCount(5, $this->shop('/nowhere')->sets($now + 7 * 86400));
-        $this->assertSame((string) ($now + 7 * 86400 + CobiShop::WAIT_DEFAULT), file_get_contents("{$this->dir}/cache/cobi-shop.wait"));
+        $later = time() + 7 * 86400;
+        $this->assertCount(5, $this->shop('/nowhere')->sets($later));
+        $this->assertSame((string) ($later + CobiShop::WAIT_DEFAULT), file_get_contents("{$this->dir}/cache/cobi-shop.wait"));
         $this->assertStringContainsString('/nowhere/sitemap.xml answered HTTP 404, asking again in 60 minutes', $this->logText());
     }
 
